@@ -186,10 +186,12 @@ export function parseImported(
 ): { text: string; kind: 'docx' | 'txt' } {
   const lower = name.toLowerCase();
   if (lower.endsWith('.docx')) return { text: parseDocx(buf, limits), kind: 'docx' };
-  if (lower.endsWith('.txt')) return { text: parseTxt(buf, limits), kind: 'txt' };
+  if (lower.endsWith('.txt') || lower.endsWith('.md') || lower.endsWith('.markdown')) {
+    return { text: parseTxt(buf, limits), kind: 'txt' };
+  }
   // 老 .doc 是二进制 OLE，明确挡回去，别让用户以为导入成功了却是一片乱码
   if (lower.endsWith('.doc')) {
     throw new Error('老版 .doc 不支持，请在 Word 里另存为 .docx 后再导入');
   }
-  throw new Error('只支持 .docx 和 .txt');
+  throw new Error('只支持 .docx、.txt 和 .md');
 }

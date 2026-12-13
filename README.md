@@ -66,6 +66,17 @@ violates safety|usage|content policy
 
 涉及文件：`shared/settings.ts`（`writing.base`）、`shared/types.ts`（`PipelineContext.baseOverride`）、`core/pipeline/compose.ts`、`server/services/context.ts`
 
+### 大纲
+
+左栏「＋ 大纲」：写一句思路，选章数（3–40）和结构（三幕 / 起承转合 / 自由），AI 扩成「一句话卖点 / 主要人物 / 分章表 / 伏笔」。结果是可编辑的，保存后作为大纲资料（`kind='outline'`）进入上下文；没配模型时会回一份空骨架，照着填也能用。
+
+### 设定集
+
+左栏「设定集」，两页：
+
+- **设定文档**：上传 docx / txt / md，或直接手写（标题 + 正文，带草稿）；每份整段进入生成上下文（上限 8000 字），适合世界观、年表、人物小传。
+- **设定条目**：右栏「设定」里那套按关键词命中的结构化条目，这里给目录与新建 / 编辑入口。
+
 ### 背景图
 
 设置 → 界面 → 背景。六款内置（网点纸 / 原稿方格 / 青海波 / 水彩 / 樱吹雪 / 夜航），都是仓库里的 SVG，不占体积、不联网。
@@ -136,7 +147,7 @@ npm install
 npm run dev        # 引擎 5300 + 前端 5301
 npm run build      # 构建渲染层与主进程
 npm run dist       # 打包 portable exe（复用本地 electron，不联网下载）
-npm test           # 585 个测试
+npm test           # 602 个测试
 ```
 
 数据目录默认在用户目录下，第一次启动会建库。

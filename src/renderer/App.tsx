@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Project, ProjectCard, Strength, Turn, Beat, Block } from '../shared/types.js';
-import type { ReferenceMeta } from './api.js';
+import type { ReferenceDoc, ReferenceMeta } from './api.js';
 import type { SettingSpec } from '../shared/settings.js';
 import type { TurnEvent } from '../shared/events.js';
 import { api, setActiveProject, streamGenerate, type MemoryPayload, type PipelinePayload, type ScenePayload, type SettingsPayload, type SnapshotMeta, type TreeChapter } from './api.js';
@@ -10,6 +10,8 @@ import { PromptDialog, type PromptSpec } from './dialogs.js';
 import { SettingsDialog } from './settings.js';
 import { BackgroundLayer, BACKGROUND_KEY, BACKGROUND_OPACITY_KEY } from './backgrounds.js';
 import { UpdateNotice, useUpdateCheck } from './update.js';
+import { CodexDialog, DocViewDialog } from './codex.js';
+import { OutlineDialog } from './outline.js';
 import { splitKeys, type LoreEntry } from '../shared/lore.js';
 import { LorePanel, LoreDialog, draftOf, emptyDraft, draftFromSelection, type LoreDraft } from './lore.js';
 import { HealthDialog } from './memory.js';
@@ -83,7 +85,9 @@ export function App() {
   const [loreBusy, setLoreBusy] = useState(false);
   /** 导入资料：大纲/前文，跟着作品走，进 pipeline 的参考资料段 */
   const [references, setReferences] = useState<ReferenceMeta[]>([]);
-  const [refDoc, setRefDoc] = useState<{ name: string; text: string } | null>(null);
+  const [refDoc, setRefDoc] = useState<ReferenceDoc | null>(null);
+  const [outlineOpen, setOutlineOpen] = useState(false);
+  const [codexOpen, setCodexOpen] = useState(false);
   const refFileRef = useRef<HTMLInputElement>(null);
   /** 输入框旁的模型下拉：当前激活提供商的模型列表 */
   const [currentModel, setCurrentModel] = useState('');
@@ -1648,12 +1652,14 @@ export function App() {
       const lower = file.name.toLowerCase();
       const kind = lower.includes('大纲') || lower.includes('outline')
         ? 'outline'
-        : lower.includes('前文') || lower.includes('previous')
-          ? 'previous'
-          : 'reference';
+        : lower.includes('设定') || lower.includes('setting')
+          ? 'setting'
+          : lower.includes('前文') || lower.includes('previous')
+            ? 'previous'
+            : 'reference';
       const r = await api.importReference(projectId, { name: file.name, kind, b64 });
       void loadReferences(projectId);
-      setRefDoc({ name: r.doc.name, text: r.doc.text });
+      setRefDoc(r.doc);
       notify(`已导入资料《${r.doc.name}》（${r.doc.chars} 字）`);
     } catch (e) {
       notify(`导入失败：${(e as Error).message}`);
@@ -1663,7 +1669,7 @@ export function App() {
   const openReference = async (id: string) => {
     try {
       const r = await api.reference(id);
-      setRefDoc({ name: r.doc.name, text: r.doc.text });
+      setRefDoc(r.doc);
     } catch (e) {
       notify(`打开资料失败：${(e as Error).message}`);
     }
@@ -1673,7 +1679,7 @@ export function App() {
     if (!projectId) return;
     try {
       await api.deleteReference(id);
-      if (refDoc && refDoc.name === references.find((r) => r.id === id)?.name) setRefDoc(null);
+      if (refDoc?.id === id) setRefDoc(null);
       void loadReferences(projectId);
       notify('资料已删除');
     } catch (e) {
@@ -2118,6 +2124,8 @@ export function App() {
           onImportReference={() => refFileRef.current?.click()}
           onOpenReference={(id) => void openReference(id)}
           onDeleteReference={(id) => void removeReference(id)}
+          onOutline={() => setOutlineOpen(true)}
+          onCodex={() => setCodexOpen(true)}
           onInjectReference={(id) => void openInjector(id)}
         />
 
@@ -2368,7 +2376,7 @@ export function App() {
       <input
         ref={refFileRef}
         type="file"
-        accept=".docx,.txt"
+        accept=".docx,.txt,.md,.markdown"
         style={{ display: 'none' }}
         onChange={(e) => {
           const f = e.target.files?.[0];
@@ -2377,17 +2385,15 @@ export function App() {
         }}
       />
       {refDoc && (
-        <div className="mask" onMouseDown={(e) => e.target === e.currentTarget && setRefDoc(null)}>
-          <div className="dialog ref-view" role="dialog" aria-modal="true">
-            <div className="dialog-title">资料 · {refDoc.name}</div>
-            <pre className="ref-view-body">{refDoc.text}</pre>
-            <div className="dialog-actions">
-              <button className="ghost" onClick={() => setRefDoc(null)}>
-                关闭
-              </button>
-            </div>
-          </div>
-        </div>
+        <DocViewDialog
+          doc={refDoc}
+          onClose={() => setRefDoc(null)}
+          onSaved={(d) => {
+            setRefDoc(d);
+            if (projectId) void loadReferences(projectId);
+            notify('已保存');
+          }}
+        />
       )}
 
       {/* 资料注入正文：选落点，确认后写成一段段可编辑的正文 */}
@@ -2577,6 +2583,40 @@ export function App() {
         />
       )}
 
+      {projectId && (
+        <OutlineDialog
+          open={outlineOpen}
+          projectId={projectId}
+          onClose={() => setOutlineOpen(false)}
+          onSaved={(d) => {
+            setOutlineOpen(false);
+            void loadReferences(projectId);
+            notify(`大纲「${d.name}」已保存，生成时会带上`);
+          }}
+        />
+      )}
+      {projectId && (
+        <CodexDialog
+          open={codexOpen}
+          projectId={projectId}
+          docs={references.filter((r) => r.kind === 'setting')}
+          lore={lore}
+          onClose={() => setCodexOpen(false)}
+          onChanged={() => void loadReferences(projectId)}
+          onOpenDoc={(id) => {
+            setCodexOpen(false);
+            void openReference(id);
+          }}
+          onNewLore={() => {
+            setCodexOpen(false);
+            setLoreDraft(emptyDraft());
+          }}
+          onEditLore={(e) => {
+            setCodexOpen(false);
+            setLoreDraft(draftOf(e));
+          }}
+        />
+      )}
       {updateNotice.info && <UpdateNotice {...updateNotice.info} onClose={updateNotice.dismiss} />}
       {toast && <div className="toast">{toast}</div>}
     </div>

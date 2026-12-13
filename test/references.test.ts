@@ -132,6 +132,9 @@ describe('格式分派', () => {
   it('不认的格式报错', () => {
     expect(() => parseImported('x.pdf', Buffer.from('x'))).toThrow(/只支持/);
   });
+  it('md 当纯文本读', () => {
+    expect(parseImported('notes.md', Buffer.from('北境寒冷。')).text).toContain('寒冷');
+  });
 });
 
 /* --------------------------- 真服务：导入 → 管线 --------------------------- */
@@ -200,6 +203,70 @@ describe('导入资料接进 pipeline', () => {
     expect(one.body.doc.text).toContain('故事大纲');
   });
 
+  it('导入设定文档：kind=setting 存得下', async () => {
+    const b64 = Buffer.from('北境：常年积雪，商队只在夏天走。', 'utf8').toString('base64');
+    const r = await j(`/api/projects/${projectId}/references`, {
+      method: 'POST',
+      headers: auth(),
+      body: JSON.stringify({ name: '北境.md', kind: 'setting', b64 }),
+    });
+    expect(r.status).toBe(201);
+    expect(r.body.doc.kind).toBe('setting');
+    expect(r.body.doc.text).toContain('常年积雪');
+  });
+
+  it('手写资料：直接给正文，不受扩展名限制', async () => {
+    const r = await j(`/api/projects/${projectId}/references`, {
+      method: 'POST',
+      headers: auth(),
+      body: JSON.stringify({ name: '手写设定', kind: 'setting', text: '极北有极光。' }),
+    });
+    expect(r.status).toBe(201);
+    expect(r.body.doc.kind).toBe('setting');
+    expect(r.body.doc.text).toBe('极北有极光。');
+  });
+
+  it('手写资料空正文被 400 挡回', async () => {
+    const r = await j(`/api/projects/${projectId}/references`, {
+      method: 'POST',
+      headers: auth(),
+      body: JSON.stringify({ name: '空的', kind: 'setting', text: '   ' }),
+    });
+    expect(r.status).toBe(400);
+  });
+
+  it('改资料：名字、正文、字数一起更新', async () => {
+    const b64 = Buffer.from('第一版', 'utf8').toString('base64');
+    const made = await j(`/api/projects/${projectId}/references`, {
+      method: 'POST',
+      headers: auth(),
+      body: JSON.stringify({ name: '大纲草稿.md', kind: 'outline', b64 }),
+    });
+    const id = made.body.doc.id as string;
+    const r = await j(`/api/references/${id}`, {
+      method: 'PATCH',
+      headers: auth(),
+      body: JSON.stringify({ name: '大纲 v2', text: '第二版：三幕' }),
+    });
+    expect(r.status).toBe(200);
+    expect(r.body.doc.name).toBe('大纲 v2');
+    expect(r.body.doc.chars).toBe('第二版：三幕'.length);
+    const back = await j(`/api/references/${id}`, { headers: auth() });
+    expect(back.body.doc.text).toBe('第二版：三幕');
+  });
+
+  it('生成大纲：没配模型也能拿到空骨架，不报错', async () => {
+    const r = await j(`/api/projects/${projectId}/outline`, {
+      method: 'POST',
+      headers: auth(),
+      body: JSON.stringify({ idea: '末世堡垒收留幸存者，每次启动献祭一段记忆', chapters: 6, structure: 'three-act' }),
+    });
+    expect(r.status).toBe(200);
+    expect(r.body.demo).toBe(true);
+    expect(String(r.body.text)).toContain('## 分章大纲');
+    expect(String(r.body.text)).toContain('| 6 |');
+  });
+
   it('超大文档从接口进来是 400，也不会落库', async () => {
     // 410 万字，超过 400 万字的默认上限；压缩后只有几 KB，网关那一层拦不住，得靠解析层
     const b64 = makeDocx(['A'.repeat(4_100_000)]).toString('base64');
@@ -242,13 +309,17 @@ describe('导入资料接进 pipeline', () => {
     expect(after).toBe(before);
   });
 
-  it('删除后管线不再带这份资料', async () => {
-    const list = (await j(`/api/projects/${projectId}/references`, { headers: auth() })).body.docs;
-    const id = list[0].id;
-    const del = await j(`/api/references/${id}`, { method: 'DELETE', headers: auth() });
+  it('删除后这份资料不在清单里了', async () => {
+    const list = (await j(`/api/projects/${projectId}/references`, { headers: auth() })).body.docs as {
+      id: string;
+      name: string;
+    }[];
+    const target = list.find((d) => d.name === 'outline.docx');
+    expect(target).toBeTruthy();
+    const del = await j(`/api/references/${target!.id}`, { method: 'DELETE', headers: auth() });
     expect(del.status).toBe(200);
-    const after = (await j(`/api/projects/${projectId}/references`, { headers: auth() })).body.docs;
-    expect(after.length).toBe(0);
+    const after = (await j(`/api/projects/${projectId}/references`, { headers: auth() })).body.docs as { name: string }[];
+    expect(after.some((d) => d.name === 'outline.docx')).toBe(false);
   });
 });
 

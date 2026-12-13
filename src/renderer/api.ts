@@ -133,7 +133,7 @@ export interface ReferenceMeta {
   id: string;
   projectId: string;
   name: string;
-  kind: 'outline' | 'previous' | 'reference';
+  kind: 'outline' | 'previous' | 'setting' | 'reference';
   chars: number;
   createdAt: number;
 }
@@ -311,9 +311,19 @@ export const api = {
       headers: unlockHeaders(projectId),
     }),
   reference: (id: string) => req<{ doc: ReferenceDoc }>(`/api/references/${id}`),
+  /** 改资料（大纲 / 设定文档）：只传要改的字段 */
+  updateReference: (id: string, patch: { name?: string; text?: string; kind?: string }) =>
+    req<{ doc: ReferenceDoc }>(`/api/references/${id}`, { method: 'PATCH', body: JSON.stringify(patch) }),
+  /** 一句思路 → 分章大纲。没模型时回空骨架 + warning */
+  generateOutline: (projectId: string, input: { idea: string; chapters: number; structure: 'three-act' | 'kishotenketsu' | 'free' }) =>
+    req<{ text: string; model: string | null; demo?: boolean; warning?: string }>(`/api/projects/${projectId}/outline`, {
+      method: 'POST',
+      body: JSON.stringify(input),
+      headers: unlockHeaders(projectId),
+    }),
   importReference: (
     projectId: string,
-    body: { name: string; kind: 'outline' | 'previous' | 'reference'; b64: string },
+    body: { name: string; kind: 'outline' | 'previous' | 'setting' | 'reference'; b64?: string; text?: string },
   ) =>
     req<{ doc: ReferenceDoc }>(`/api/projects/${projectId}/references`, {
       method: 'POST',

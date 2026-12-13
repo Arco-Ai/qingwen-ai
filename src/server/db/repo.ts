@@ -1658,7 +1658,7 @@ interface ReferenceRow {
   createdAt: number;
 }
 
-const REF_KINDS = new Set(['outline', 'previous', 'reference']);
+const REF_KINDS = new Set(['outline', 'previous', 'setting', 'reference']);
 
 const toReference = (r: ReferenceRow): ReferenceDoc => ({
   id: r.id,
@@ -1700,6 +1700,24 @@ export function createReference(
     n(),
   );
   return getReference(db, id)!;
+}
+
+/**
+ * 改资料的名字或正文（大纲、设定文档都是手写/改出来的，得能编辑）。
+ * 只动传进来的字段：没传就保持原样。chars 跟着正文一起重算。
+ */
+export function updateReference(
+  db: Db,
+  id: string,
+  patch: { name?: string; text?: string; kind?: string },
+): ReferenceDoc | undefined {
+  const cur = getReference(db, id);
+  if (!cur) return undefined;
+  const name = patch.name !== undefined ? patch.name.trim().slice(0, 80) || '未命名资料' : cur.name;
+  const text = patch.text !== undefined ? patch.text : cur.text;
+  const kind = patch.kind !== undefined && REF_KINDS.has(patch.kind) ? patch.kind : cur.kind;
+  db.run('UPDATE reference_docs SET name = ?, kind = ?, chars = ?, text = ? WHERE id = ?', name, kind, [...text].length, text, id);
+  return getReference(db, id);
 }
 
 export function deleteReference(db: Db, id: string): boolean {

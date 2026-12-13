@@ -127,11 +127,16 @@ export function LeftRail(props: {
   onOpenReference: (id: string) => void;
   onDeleteReference: (id: string) => void;
   onInjectReference: (id: string) => void;
+  /** 打开「生成大纲」：一句思路让 AI 扩成分章大纲 */
+  onOutline: () => void;
+  /** 打开设定集：上传 / 手写设定文档，管理设定条目 */
+  onCodex: () => void;
 }) {
   const { tree, currentSceneId } = props;
   const refKindLabel: Record<ReferenceMeta['kind'], string> = {
     outline: '大纲',
     previous: '前文',
+    setting: '设定',
     reference: '资料',
   };
   return (
@@ -165,6 +170,14 @@ export function LeftRail(props: {
       )}
 
       <h3>资料</h3>
+      <div className="rail-actions">
+        <button className="ghost rail-action" onClick={props.onOutline} title="写一句思路，让 AI 扩成分章大纲">
+          ＋ 大纲
+        </button>
+        <button className="ghost rail-action" onClick={props.onCodex} title="上传或手写设定文档，管理设定条目">
+          设定集
+        </button>
+      </div>
       {props.references.map((r) => (
         <div key={r.id} className="item ref-item" onClick={() => props.onOpenReference(r.id)} title={r.name}>
           <span className="ref-name">

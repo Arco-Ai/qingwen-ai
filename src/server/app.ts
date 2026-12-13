@@ -19,6 +19,7 @@ import { isLoreKind, isLoreTrigger, splitKeys } from '../shared/lore.js';
 import { localSummary, pickDigest, pickStates, pickThreads } from '../core/memory/pick.js';
 import { checkHealth } from '../core/health/check.js';
 import { buildScenePlanPrompt, planFromRaw } from '../core/plan/scenes.js';
+import { buildOutlinePrompt, clampOutlineChapters, outlineTemplate, outlineStructureLabel, type OutlineStructure } from '../core/plan/outline.js';
 import { diffSnapshot } from '../core/archive/snapshot.js';
 import { chatOnce } from './services/providers.js';
 import { isThreadStatus } from '../shared/memory.js';
@@ -525,6 +526,17 @@ export function startApp(opts: AppOptions): Promise<App> {
     const body = await jsonBody(req);
     const name = String(body.name ?? '').trim();
     if (!name) throw new HttpError(400, '文件名不能为空');
+    const kind =
+      body.kind === 'previous' || body.kind === 'outline' || body.kind === 'setting' ? body.kind : 'reference';
+    // 手写的大纲 / 设定文档：直接给正文，不必假装是一个文件、也不受扩展名限制
+    if (typeof body.text === 'string') {
+      const text = body.text.trim();
+      if (!text) throw new HttpError(400, '内容不能为空');
+      if (text.length > 4_000_000) throw new HttpError(400, '内容太长了（上限 400 万字），请拆分');
+      const doc = repo.createReference(db, project.id, { name, kind, text });
+      sendJson(res, 201, { doc });
+      return;
+    }
     if (typeof body.b64 !== 'string' || !body.b64) throw new HttpError(400, '文件内容为空');
     let buf: Buffer;
     try {
@@ -539,9 +551,26 @@ export function startApp(opts: AppOptions): Promise<App> {
     } catch (e) {
       throw new HttpError(400, (e as Error).message);
     }
-    const kind = body.kind === 'previous' || body.kind === 'outline' ? body.kind : 'reference';
     const doc = repo.createReference(db, project.id, { name, kind, text: parsed.text });
     sendJson(res, 201, { doc });
+  });
+
+  /**
+   * 改资料：大纲、设定文档都是要反复改的，导入进来不能只看不能动。
+   * 只改传进来的字段；正文变了 chars 跟着重算。
+   */
+  route('PATCH', /^\/api\/references\/([^/]+)$/, async (m, req, res) => {
+    const doc = repo.getReference(db, m[1]);
+    if (!doc) throw new HttpError(404, '资料不存在');
+    assertUnlocked(doc.projectId, req);
+    const body = await jsonBody(req);
+    const patch: { name?: string; text?: string; kind?: string } = {};
+    if (typeof body.name === 'string') patch.name = body.name;
+    if (typeof body.text === 'string') patch.text = body.text;
+    if (typeof body.kind === 'string') patch.kind = body.kind;
+    if (!Object.keys(patch).length) throw new HttpError(400, '没有要改的内容');
+    const updated = repo.updateReference(db, doc.id, patch);
+    sendJson(res, 200, { doc: updated });
   });
 
   route('DELETE', /^\/api\/references\/([^/]+)$/, (m, req, res) => {
@@ -1294,6 +1323,54 @@ export function startApp(opts: AppOptions): Promise<App> {
   });
 
   /* ---------------------------- 拆场（M2.5） ---------------------------- */
+
+  /**
+   * 生成大纲：一句思路 → 分章大纲。
+   *
+   * 没配模型时返回一份空骨架（不是报错）：思路已经写在里面了，作者照着填也能用。
+   * 模型调用失败也一样回骨架，把原因放在 warning 里——别让人对着一个 500 猜。
+   */
+  route('POST', /^\/api\/projects\/([^/]+)\/outline$/, async (m, req, res) => {
+    const project = repo.getProject(db, m[1]);
+    if (!project) throw new HttpError(404, '作品不存在');
+    assertUnlocked(project.id, req);
+    const body = await jsonBody(req);
+    const idea = String(body.idea ?? '').trim();
+    if (!idea) throw new HttpError(400, '先写一句思路');
+    const chapters = clampOutlineChapters(body.chapters);
+    const rawStructure = String(body.structure ?? 'three-act');
+    const structure: OutlineStructure = rawStructure === 'free' || rawStructure === 'kishotenketsu' ? rawStructure : 'three-act';
+    const input = { idea, chapters, structure, title: project.title, genre: project.genre };
+
+    const ep = current(project.id);
+    if (!ep.apiKey) {
+      sendJson(res, 200, { text: outlineTemplate(input), model: null, demo: true, warning: '还没有配置模型，先给你一份空骨架' });
+      return;
+    }
+    try {
+      const p = buildOutlinePrompt(input);
+      const r = await chatOnce({
+        baseUrl: ep.baseUrl,
+        apiKey: ep.apiKey,
+        model: ep.model,
+        messages: [
+          { role: 'system', content: p.system },
+          { role: 'user', content: p.user },
+        ],
+        temperature: 0.6,
+        maxTokens: 2400,
+        signal: clientGone(res).signal,
+      });
+      noteUsage('outline', ep.model, r.usage);
+      sendJson(res, 200, { text: r.text.trim() || outlineTemplate(input), model: ep.model });
+    } catch (e) {
+      sendJson(res, 200, {
+        text: outlineTemplate(input),
+        model: null,
+        warning: `模型调用失败：${(e as Error).message}`,
+      });
+    }
+  });
 
   /**
    * 拆场：把"这一章要写什么"拆成若干场。
