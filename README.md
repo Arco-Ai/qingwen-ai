@@ -121,7 +121,7 @@ npm install
 npm run dev        # 引擎 5300 + 前端 5301
 npm run build      # 构建渲染层与主进程
 npm run dist       # 打包 portable exe（复用本地 electron，不联网下载）
-npm test           # 580 个测试
+npm test           # 585 个测试
 ```
 
 数据目录默认在用户目录下，第一次启动会建库。
