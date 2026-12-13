@@ -278,6 +278,8 @@ function storageLabel(name: string): string {
       return '封面图';
     case 'exports':
       return '导出临时文件';
+    case 'backgrounds':
+      return '背景图';
     default:
       return '数据库与设置';
   }

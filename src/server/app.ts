@@ -1,5 +1,6 @@
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
-import { copyFileSync, existsSync, mkdirSync, readdirSync, writeFileSync, createReadStream, statSync, unlinkSync } from 'node:fs';
+import { randomBytes } from 'node:crypto';
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync, createReadStream, statSync, unlinkSync } from 'node:fs';
 import { extname, join, resolve } from 'node:path';
 import { openDb, migrate, snapshotNow, type Db } from './db/index.js';
 import * as repo from './db/repo.js';
@@ -22,6 +23,7 @@ import { diffSnapshot } from '../core/archive/snapshot.js';
 import { chatOnce } from './services/providers.js';
 import { isThreadStatus } from '../shared/memory.js';
 import { isAccent } from '../shared/accent.js';
+import { BACKGROUND_ID } from '../shared/backgrounds.js';
 import { activeMods, detectConflicts, modTokens, unresolvedVars } from '../core/mods/stack.js';
 import {
   isModPackage,
@@ -181,7 +183,7 @@ function dirSize(dir: string, depth = 0): number {
 /**
  * 只数这一层的文件。
  *
- * 数据目录根下除了库文件，还放着 backups / covers / exports 三个子目录，
+ * 数据目录根下除了库文件，还放着 backups / covers / exports / backgrounds 四个子目录，
  * 以及 Electron 自己的 Cache、GPUCache、ShaderCache。整目录递归会把子目录算两遍，
  * 还会把浏览器缓存算成"数据库与设置"——所以根目录这一项只数文件。
  */
@@ -203,7 +205,7 @@ function topFilesSize(dir: string): number {
   return total;
 }
 
-/** 收原始字节（封面图）。上限 8 MB，超过就断——封面不该是原始照片 */
+/** 收原始字节（封面图、背景图）。超过上限就断——封面不该是原始照片，背景也不该是 4K 原图 */
 function readRaw(req: IncomingMessage, limit = 8 * 1024 * 1024): Promise<Buffer> {
   return new Promise((ok, bad) => {
     const chunks: Buffer[] = [];
@@ -211,7 +213,7 @@ function readRaw(req: IncomingMessage, limit = 8 * 1024 * 1024): Promise<Buffer>
     req.on('data', (c: Buffer) => {
       size += c.length;
       if (size > limit) {
-        bad(new HttpError(413, '图片太大了（上限 8 MB）'));
+        bad(new HttpError(413, `图片太大了（上限 ${Math.round(limit / 1024 / 1024)} MB）`));
         req.destroy();
         return;
       }
@@ -745,7 +747,7 @@ export function startApp(opts: AppOptions): Promise<App> {
 
   /** 桌面版：改完位置点一下就重启。命令行形态没有这回事，界面会让人手动重启 */
   route('POST', /^\/api\/restart$/, (_m, _req, res) => {
-    if (!opts.onRestart) throw new HttpError(501, '当前不是桌面版，没法自己重启：请手动重启墨台');
+    if (!opts.onRestart) throw new HttpError(501, '当前不是桌面版，没法自己重启：请手动重启轻文AI');
     sendJson(res, 200, { ok: true });
     setTimeout(() => opts.onRestart?.(), 300);
   });
@@ -754,7 +756,7 @@ export function startApp(opts: AppOptions): Promise<App> {
 
   /** 备份会攒到几个 G，界面上得能看出来——否则"为什么我的盘满了"没人答得上来 */
   route('GET', /^\/api\/storage$/, (_m, _req, res) => {
-    const dirs = ['', 'backups', 'covers', 'exports'].map((sub) => {
+    const dirs = ['', 'backups', 'covers', 'exports', 'backgrounds'].map((sub) => {
       const p = sub ? join(opts.dataDir, sub) : opts.dataDir;
       return { name: sub || 'data', bytes: sub ? dirSize(p) : topFilesSize(p) };
     });
@@ -1604,6 +1606,116 @@ export function startApp(opts: AppOptions): Promise<App> {
     dropCoverFile(project.cover);
     repo.setCover(db, project.id, null);
     sendJson(res, 200, { project: publicProject(project.id) });
+  });
+
+  /* ----------------------------- 背景图 ----------------------------- */
+
+  /**
+   * 自己上传的背景图放在 `<数据目录>/backgrounds/`。
+   *
+   * 和封面一样不收 svg：背景是整屏铺开的，svg 里能带脚本。
+   * 每张图配一个同名 .json 记着原始文件名——列表里要显示"哪张是哪张"，
+   * 只剩一串 id 的话用户自己都认不出来。
+   */
+  const bgDir = join(opts.dataDir, 'backgrounds');
+
+  const bgFile = (id: string): string | null => {
+    if (!BACKGROUND_ID.test(id)) return null;
+    for (const ext of ['png', 'jpg', 'webp']) {
+      const f = join(bgDir, `${id}.${ext}`);
+      if (existsSync(f)) return f;
+    }
+    return null;
+  };
+
+  /** content-type 是客户端说的，文件头才是真的 */
+  const sniffImage = (buf: Buffer, ext: string): boolean => {
+    if (ext === 'png') return buf.length > 8 && buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47;
+    if (ext === 'jpg') return buf.length > 3 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff;
+    return buf.length > 12 && buf.toString('latin1', 0, 4) === 'RIFF' && buf.toString('latin1', 8, 12) === 'WEBP';
+  };
+
+  route('GET', /^\/api\/backgrounds$/, (_m, _req, res) => {
+    const items: { id: string; name: string; url: string; bytes: number; createdAt: number }[] = [];
+    if (existsSync(bgDir)) {
+      for (const f of readdirSync(bgDir)) {
+        if (!f.endsWith('.json')) continue;
+        const id = f.slice(0, -5);
+        const file = bgFile(id);
+        if (!file) continue; // 图没了，孤儿索引不列
+        let name = '背景图';
+        let createdAt = 0;
+        try {
+          const meta = JSON.parse(readFileSync(join(bgDir, f), 'utf8')) as { name?: unknown; createdAt?: unknown };
+          if (typeof meta.name === 'string' && meta.name.trim()) name = meta.name.trim().slice(0, 80);
+          if (typeof meta.createdAt === 'number') createdAt = meta.createdAt;
+        } catch {
+          /* 索引坏了不影响列图 */
+        }
+        let bytes = 0;
+        try {
+          bytes = statSync(file).size;
+        } catch {
+          /* 读不到大小就当 0 */
+        }
+        items.push({ id, name, url: `/api/backgrounds/${id}`, bytes, createdAt });
+      }
+    }
+    items.sort((a, b) => b.createdAt - a.createdAt);
+    sendJson(res, 200, { items });
+  });
+
+  route('GET', /^\/api\/backgrounds\/([^/]+)$/, (m, _req, res) => {
+    const file = bgFile(m[1]);
+    if (!file) throw new HttpError(404, '没有这张背景');
+    const ext = extname(file).slice(1);
+    res.writeHead(200, {
+      'content-type': ext === 'png' ? 'image/png' : ext === 'webp' ? 'image/webp' : 'image/jpeg',
+      // id 带时间戳，换了图 URL 就换，所以可以长期缓存
+      'cache-control': 'public, max-age=31536000, immutable',
+    });
+    createReadStream(file).pipe(res);
+  });
+
+  route('POST', /^\/api\/backgrounds$/, async (_m, req, res) => {
+    const mime = String(req.headers['content-type'] ?? '').split(';')[0].trim().toLowerCase();
+    const ext = COVER_EXT[mime];
+    if (!ext) throw new HttpError(415, '只收 png / jpeg / webp 图片');
+    const buf = await readRaw(req, 16 * 1024 * 1024);
+    if (buf.length < 64) throw new HttpError(400, '图片是空的');
+    if (!sniffImage(buf, ext)) throw new HttpError(415, '这不是 png / jpeg / webp 图片');
+
+    let name = '背景图';
+    try {
+      const raw = decodeURIComponent(String(req.headers['x-file-name'] ?? ''));
+      if (raw.trim()) name = raw.trim().slice(0, 80);
+    } catch {
+      /* 文件名编码坏了就用默认名 */
+    }
+
+    const id = `bg-${Date.now().toString(36)}-${randomBytes(4).toString('hex')}`;
+    mkdirSync(bgDir, { recursive: true });
+    writeFileSync(join(bgDir, `${id}.${ext}`), buf);
+    writeFileSync(join(bgDir, `${id}.json`), JSON.stringify({ name, createdAt: Date.now() }, null, 2), 'utf8');
+    sendJson(res, 200, { id, name, url: `/api/backgrounds/${id}`, bytes: buf.length });
+  });
+
+  /**
+   * 删的是图，不动设置：设置里可能还留着 `custom:<id>`。
+   * 界面加载不到那张图时会退回"没有背景"，比在这里悄悄改设置诚实。
+   */
+  route('DELETE', /^\/api\/backgrounds\/([^/]+)$/, (m, _req, res) => {
+    const id = m[1];
+    const file = bgFile(id);
+    if (!file) throw new HttpError(404, '没有这张背景');
+    for (const f of [file, join(bgDir, `${id}.json`)]) {
+      try {
+        unlinkSync(f);
+      } catch {
+        /* 已经不在了不算错误 */
+      }
+    }
+    sendJson(res, 200, { ok: true });
   });
 
   /**
@@ -2730,7 +2842,7 @@ export function startApp(opts: AppOptions): Promise<App> {
       if (!url.pathname.startsWith('/api/')) {
         if (serveStatic(url.pathname, res)) return;
         res.writeHead(200, { 'content-type': 'text/plain; charset=utf-8' });
-        res.end('墨台引擎已启动。界面在开发模式下由 Vite 提供。');
+        res.end('轻文AI 引擎已启动。界面在开发模式下由 Vite 提供。');
         return;
       }
       // 三道横切守卫：来源 → 请求体类型 → 锁。都必须在进路由之前过完

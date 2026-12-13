@@ -1,6 +1,6 @@
-# 墨台 InkDesk · 隔离版
+# 轻文AI · 隔离版
 
-[墨台 InkDesk](https://github.com/Arco-Ai/InkDesk) 的一个分支：在上游基础上加了四个功能，附一个文风 MOD 与三段范例。
+[InkDesk](https://github.com/Arco-Ai/InkDesk) 的一个分支，现名「轻文AI」：在上游基础上加了四个功能，附一个文风 MOD 与三段范例。
 
 **不含任何稿件、设定、API 密钥或本地数据库** —— 克隆下来就是一个干净的客户端，第一次启动会新建空库。
 
@@ -10,7 +10,7 @@
 
 fork 自 `Arco-Ai/InkDesk`，基线提交 `cdb9c85`（注入正文加「编辑这段」）。
 
-四项功能全是**新增**，没有改动原有行为；原有测试（558 个）全部通过。
+四项功能全是**新增**，没有改动原有行为；测试（580 个）全部通过。
 
 ## 这一版加了什么
 
@@ -81,7 +81,35 @@ mods/日式轻小说文风.inkdesk-mod.json     一个纯文风模块（约 420 
 examples/                               三段用它单独生成的结果
 ```
 
-文风模块只影响「怎么写」，不涉及题材或尺度，可直接导入墨台试用。
+文风模块只影响「怎么写」，不涉及题材或尺度，可直接导入轻文AI 试用。
+
+## 图标
+
+图标是"角色 + 名字"两层合出来的：
+
+```
+build/icon-character.png      角色原图（出图模型画的，不带字）
+build/icon-art.html           排版稿：角色铺满，底部压「轻文AI」
+build/icon-source.png         渲染结果（带名字），exe、窗口、网页图标用
+build/icon-mark-source.png    渲染结果（只有角色），界面顶栏与书架的小标用
+```
+
+出图模型写中文十个有八个缺笔少画，所以名字用系统的微软雅黑排上去，不让模型写。
+
+改图标：
+
+```bash
+# 1 角色换了：先把新图的水印抹掉
+node scripts/make-icon.mjs --clean build/icon-character.png build/icon-character.png
+# 2 重新排版渲染（要 Electron；这个目录里跑不起来的话，换到别的目录跑）
+node_modules/electron/dist/electron.exe scripts/render-icon-art.cjs
+# 3 切圆角、出多尺寸
+node scripts/make-icon.mjs --full
+node scripts/make-icon.mjs --full --name=icon-mark --no-ico build/icon-mark-source.png
+npm run dist
+```
+
+`scripts/make-icon.mjs` 只用 Node 自带的 zlib，不装任何图像库。
 
 ## 跑起来
 
@@ -90,7 +118,7 @@ npm install
 npm run dev        # 引擎 5300 + 前端 5301
 npm run build      # 构建渲染层与主进程
 npm run dist       # 打包 portable exe（复用本地 electron，不联网下载）
-npm test           # 558 个测试
+npm test           # 580 个测试
 ```
 
 数据目录默认在用户目录下，可用环境变量 `INKDESK_DATA` 指定。第一次启动会建库。

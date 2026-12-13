@@ -6279,3 +6279,335 @@ input[type='radio'] {
   font-weight: 600;
   color: var(--accent);
 }
+
+/* =====================================================================
+ * 统一层：品牌标、窄屏、以及几处被裁掉的边角
+ *
+ * 这一段永远放在文件最后。同名规则里，后写的赢——所以这里只写"最后该是什么样"，
+ * 不用回头去改前面六千行里每一处旧的写法。
+ * ===================================================================== */
+
+/* ---- 品牌标：图标 + 名字，顶栏与书架同一套 ---- */
+
+.topbar .brand,
+.topbar button.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 12px 3px 4px;
+  /* 品牌色不跟着书的专色走：书架上是什么色、这本书是什么色，名字都该是同一个墨色 */
+  background: transparent;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+.topbar .brand:hover,
+.topbar button.brand:hover {
+  background: var(--paper-2);
+}
+.topbar .brand .brand-mark {
+  display: block;
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  /* 图标自带奶油底，放在黑块上给一圈细边，缩到 16px 时才不糊成一团 */
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.55);
+}
+
+.shelf-logo {
+  align-items: center;
+  gap: 10px;
+  padding: 4px 4px 18px;
+}
+.shelf-logo .shelf-logo-mark {
+  display: block;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border-radius: 9px;
+  background: none;
+}
+.shelf-logo .shelf-logo-name {
+  font-family: var(--display);
+  font-size: 19px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: var(--ink);
+}
+
+/* ---- 右栏页签：320px 里五个页签加一个齿轮都要放得下 ---- */
+
+.panel > .tabs {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 8px 8px 6px;
+  overflow: hidden;
+}
+.panel > .tabs > button {
+  flex: 1 1 0;
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 6px 2px;
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+.panel > .tabs > .tab-gear {
+  flex: 0 0 30px;
+  font-size: 15px;
+  line-height: 1;
+}
+
+/* ---- 设定页图例：放不下就换行 ---- */
+
+.lore-legend {
+  row-gap: 4px;
+}
+.lore-legend > span {
+  white-space: nowrap;
+}
+
+/* ---- 底部控制条：提示语放不下就换到第二行，不许被裁 ---- */
+
+.composer .meta {
+  flex-wrap: wrap;
+  row-gap: 6px;
+}
+
+/* ---- 弹窗页脚：和标题下那条线一样粗细，一样黑 ---- */
+
+.dialog-actions {
+  border-top: var(--edge) solid var(--frame);
+}
+
+/* ---- 顶栏：窗口最小 1080 宽时，把次要的东西先收起来 ---- */
+
+.topbar > button,
+.topbar > .seg {
+  flex: none;
+}
+@media (max-width: 1320px) {
+  .topbar {
+    gap: 8px;
+    padding: 8px 10px;
+  }
+  .topbar > button:not(.brand) {
+    padding: 4px 8px;
+    font-size: 12.5px;
+  }
+  .topbar .budget {
+    display: none;
+  }
+}
+@media (max-width: 1180px) {
+  .topbar .crumb {
+    display: none;
+  }
+  .topbar > .seg button {
+    padding: 4px 8px;
+    font-size: 12.5px;
+  }
+}
+
+/* =====================================================================
+ * 背景图
+ *
+ * 一整屏的一层，垫在所有内容下面。z-index:-1 的意思很具体：
+ * 它盖住 body 的纸色，但永远在内容之下——不需要给每个容器加 z-index。
+ * 有背景时，放内容的容器把底色让出来（半透明的纸），卡片本身不动：
+ * 白底黑边的气泡压在背景上，就是漫画分格压在网点纸上的样子。
+ * ===================================================================== */
+
+.app-bg {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-repeat: repeat;
+  background-position: center center;
+  transition: opacity 0.2s;
+}
+
+body.has-bg .app,
+body.has-bg .shelf,
+body.has-bg .shelf-main {
+  background: transparent;
+}
+body.has-bg .rail,
+body.has-bg .panel,
+body.has-bg .shelf-rail {
+  background: color-mix(in srgb, var(--paper-2) 88%, transparent);
+}
+body.has-bg .topbar,
+body.has-bg .composer,
+body.has-bg .footer,
+body.has-bg .shelf-head {
+  background: color-mix(in srgb, #ffffff 88%, transparent);
+}
+
+/* 深色背景上，画布里没装在卡片里的那几行字换成浅色 */
+body.has-bg.bg-dark .seam {
+  color: rgba(255, 255, 255, 0.85);
+  border-left-color: rgba(255, 255, 255, 0.5);
+}
+
+/* ---- 选图 ---- */
+
+.bg-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.bg-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+  gap: 12px 10px;
+}
+/* 全局 button 给了粗边和硬阴影；图格靠缩略图自己撑门面，按钮本身要隐形 */
+.bg-cell,
+.bg-cell-main {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  cursor: pointer;
+  text-align: center;
+  font: inherit;
+  color: inherit;
+}
+.bg-cell {
+  position: relative;
+}
+.bg-cell-main {
+  width: 100%;
+}
+.bg-cell:hover:not(:disabled),
+.bg-cell-main:hover:not(:disabled) {
+  background: transparent;
+}
+.bg-cell:active:not(:disabled),
+.bg-cell-main:active:not(:disabled) {
+  transform: none;
+}
+.bg-thumb {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 58px;
+  border: var(--edge) solid var(--frame);
+  border-radius: 8px;
+  background-color: var(--paper);
+  background-position: center;
+  background-repeat: repeat;
+  overflow: hidden;
+}
+.bg-cell.on .bg-thumb {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+.bg-cell.on .bg-thumb::after {
+  content: '✓';
+  position: absolute;
+  left: 4px;
+  top: 4px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--frame);
+  color: #ffffff;
+  font-size: 11px;
+  line-height: 18px;
+  text-align: center;
+}
+.bg-thumb-none {
+  font-size: 12px;
+  letter-spacing: 0.2em;
+  color: var(--ink-3);
+}
+.bg-name {
+  font-size: 12px;
+  color: var(--ink-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.bg-cell.on .bg-name {
+  color: var(--ink);
+  font-weight: 700;
+}
+.bg-custom {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 4px;
+}
+.bg-custom-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.bg-custom-head .set-hint {
+  margin: 0;
+}
+.bg-cell .bg-del {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: var(--edge) solid var(--frame);
+  border-radius: 50%;
+  background: #ffffff;
+  color: var(--ink-2);
+  font-size: 11px;
+  line-height: 1;
+  box-shadow: none;
+}
+.bg-cell .bg-del.armed {
+  width: auto;
+  padding: 0 8px;
+  border-radius: 11px;
+  background: var(--accent);
+  color: #ffffff;
+}
+.bg-opacity {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 4px;
+}
+.bg-opacity input[type='range'] {
+  flex: 1;
+}
+.bg-opacity-num {
+  width: 42px;
+  text-align: right;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-2);
+}
+
+/* 看不见但读得到：缩略图是纯背景，读屏软件靠这行字知道按钮是什么 */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}

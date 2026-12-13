@@ -19,9 +19,9 @@ const PORT = Number(process.env.INKDESK_PORT ?? 0);
 /**
  * 库的位置必须钉死成 ASCII 路径。
  *
- * 打包后 productName 是「墨台」，Electron 会默认把 userData 指到 `%APPDATA%\墨台`——
+ * 打包后 productName 是「轻文AI」，Electron 会默认把 userData 指到 `%APPDATA%\轻文AI`——
  * 中文路径 + Chromium 的缓存目录，是一类经典的疑难杂症来源；而且开发版（inkdesk）
- * 和打包版（墨台）会变成两个互不相通的库，同一个"我的作品"找不到自己。
+ * 和打包版（轻文AI）会变成两个互不相通的库，同一个"我的作品"找不到自己。
  * 钉成 InkDesk 之后，两种形态共用一本书架。
  *
  * 钉死的只是**这个外壳自己的目录**（缓存、窗口状态）。作品库本身可以搬：
@@ -89,13 +89,15 @@ async function main() {
     return r.canceled ? null : (r.filePaths[0] ?? null);
   });
 
+  const icon = join(app.getAppPath(), 'build', 'icon.png');
   const win = new BrowserWindow({
     width: 1440,
     height: 920,
     minWidth: 1080,
     minHeight: 640,
-    backgroundColor: '#faf7f1',
-    title: '墨台 InkDesk',
+    backgroundColor: '#fdfdfb',
+    title: '轻文AI',
+    icon: existsSync(icon) ? icon : undefined,
     autoHideMenuBar: true,
     webPreferences: {
       // 渲染层不需要 Node：它只跟本地 HTTP 说话；选目录这一个能力走 preload

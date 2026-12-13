@@ -167,6 +167,15 @@ export interface MemoryPayload {
   current: { characters: CharacterState[]; digest: string; threads: string[] };
 }
 
+/** 自己上传的背景图：id 同时是 `<数据目录>/backgrounds/` 里的文件名（不带扩展名） */
+export interface BackgroundItem {
+  id: string;
+  name: string;
+  url: string;
+  bytes: number;
+  createdAt: number;
+}
+
 export interface SettingsPayload {
   values: Record<string, unknown>;
   source: Record<string, string>;
@@ -676,6 +685,15 @@ export const api = {
   versions: (sceneId: string) => req<{ versions: { id: string; reason: string; createdAt: number; count: number }[] }>(`/api/scenes/${sceneId}/versions`),
   restore: (versionId: string) => req(`/api/versions/${versionId}/restore`, { method: 'POST' }),
   stats: (projectId: string) => req<{ stats: { chapters: number; scenes: number; chars: number; longestNarration: number } }>(`/api/projects/${projectId}/stats`),
+  backgrounds: () => req<{ items: BackgroundItem[] }>('/api/backgrounds'),
+  /** 二进制直传，和封面同一条路：文件名走请求头（要编码，中文不能直接进头） */
+  uploadBackground: (blob: Blob, name: string) =>
+    req<BackgroundItem>('/api/backgrounds', {
+      method: 'POST',
+      headers: { 'content-type': blob.type, 'x-file-name': encodeURIComponent(name) },
+      body: blob,
+    }),
+  deleteBackground: (id: string) => req<{ ok: boolean }>(`/api/backgrounds/${id}`, { method: 'DELETE' }),
 };
 
 /**

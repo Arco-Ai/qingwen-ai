@@ -36,7 +36,7 @@ import { SCHEMA_VERSION } from './db/schema.js';
 
 /** 库里到底有哪些东西。Chromium 的缓存目录（Cache、GPUCache…）不在此列，不跟着搬 */
 const LIBRARY_FILES = ['inkdesk.db', 'inkdesk.db-wal', 'secrets.json'];
-const LIBRARY_DIRS = ['backups', 'covers', 'exports'];
+const LIBRARY_DIRS = ['backups', 'covers', 'exports', 'backgrounds'];
 
 export interface DataDirPointer {
   version: 1;

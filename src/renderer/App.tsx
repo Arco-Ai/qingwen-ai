@@ -8,6 +8,7 @@ import { BubbleCard, Composer, InjectedProse, LeftRail, PageFooter, RightPanel, 
 import { HomePage } from './home.js';
 import { PromptDialog, type PromptSpec } from './dialogs.js';
 import { SettingsDialog } from './settings.js';
+import { BackgroundLayer, BACKGROUND_KEY, BACKGROUND_OPACITY_KEY } from './backgrounds.js';
 import { splitKeys, type LoreEntry } from '../shared/lore.js';
 import { LorePanel, LoreDialog, draftOf, emptyDraft, draftFromSelection, type LoreDraft } from './lore.js';
 import { HealthDialog } from './memory.js';
@@ -1828,7 +1829,7 @@ export function App() {
 
   /* ------------------------------- 渲染 ------------------------------- */
 
-  if (!boot) return <div className="empty">正在打开墨台…</div>;
+  if (!boot) return <div className="empty">正在打开轻文AI…</div>;
 
   const settingsNode = (
     <SettingsDialog
@@ -2014,6 +2015,7 @@ export function App() {
   if (route === 'shelf' || !projectId) {
     return (
       <>
+        <BackgroundLayer value={settings?.values[BACKGROUND_KEY]} opacity={settings?.values[BACKGROUND_OPACITY_KEY]} />
         <HomePage
           projects={boot.projects}
           hasKey={boot.hasKey}
@@ -2052,6 +2054,7 @@ export function App() {
 
   return (
     <div className={`app ${planRun ? 'with-plan' : ''}`} data-accent={accent}>
+      <BackgroundLayer value={settings?.values[BACKGROUND_KEY]} opacity={settings?.values[BACKGROUND_OPACITY_KEY]} />
       <TopBar
         project={tree?.project ?? null}
         view={view}

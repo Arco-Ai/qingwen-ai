@@ -243,6 +243,29 @@ export const SETTINGS_SPEC: readonly SettingSpec[] = [
     step: 2,
     hint: '单位是字符。68 约等于中文 34 个字一行',
   },
+  /*
+   * 背景图这两项不在通用表单里渲染（设置面板的「界面」页有专门的图格），
+   * 但必须登记：没登记的 key 会被当成"未知设置项"，值原样带着却不生效。
+   */
+  {
+    key: 'ui.background',
+    label: '背景图',
+    group: 'page',
+    kind: 'string',
+    default: 'none',
+    hint: 'none、内置款式的 id，或 custom:<上传图片的 id>。在「界面」页用图格选',
+  },
+  {
+    key: 'ui.backgroundOpacity',
+    label: '背景浓度',
+    group: 'page',
+    kind: 'number',
+    default: 70,
+    min: 10,
+    max: 100,
+    step: 5,
+    hint: '背景图有多显眼。字看不清就调低',
+  },
   {
     key: 'data.autoBackup',
     label: '退出时自动快照',

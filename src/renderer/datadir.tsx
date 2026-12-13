@@ -109,7 +109,7 @@ export function DataDirDialog(props: {
                 : `已经指向那座已有的作品库（${done.projects} 本书）。`}
             </div>
             <div className="datadir-note">
-              <b>重启墨台之后才会用新位置。</b>在那之前，界面读写还是旧库。
+              <b>重启轻文AI 之后才会用新位置。</b>在那之前，界面读写还是旧库。
             </div>
             <div className="dialog-label">新位置（重启后生效）</div>
             <div className="set-path">
@@ -120,7 +120,7 @@ export function DataDirDialog(props: {
               <code>{done.previous}</code>
             </div>
             <div className="dialog-hint">
-              确认新位置能正常打开之后，旧目录可以你自己去删——墨台不会替你删任何东西。
+              确认新位置能正常打开之后，旧目录可以你自己去删——轻文AI 不会替你删任何东西。
             </div>
             {err && <div className="dialog-error">{err}</div>}
             <div className="dialog-actions">
@@ -132,7 +132,7 @@ export function DataDirDialog(props: {
                   {restarting ? '正在重启…' : '立即重启'}
                 </button>
               ) : (
-                <span className="dim">当前不是桌面版：请手动关掉再打开墨台</span>
+                <span className="dim">当前不是桌面版：请手动关掉再打开轻文AI</span>
               )}
             </div>
           </>
@@ -167,7 +167,7 @@ export function DataDirDialog(props: {
                 className="dialog-input"
                 value={target}
                 disabled={locked}
-                placeholder="填一个目录的完整路径，例如 D:\墨台\作品库"
+                placeholder="填一个目录的完整路径，例如 D:\轻文AI\作品库"
                 onChange={(e) => setTarget(e.target.value)}
               />
               {isDesktop() && (

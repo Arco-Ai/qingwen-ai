@@ -6,6 +6,7 @@ import { LorePanel } from './lore.js';
 import type { MemoryPayload } from './api.js';
 import { MemoryPanel } from './memory.js';
 import { ModsPanel, type ModsPanelProps } from './mods.js';
+import logoUrl from './assets/icon-mark.png';
 
 export const STRENGTH_LABEL: Record<Strength, string> = {
   strict: '严格',
@@ -62,7 +63,8 @@ export function TopBar(props: {
   return (
     <div className="topbar">
       <button className="brand" onClick={onShelf} title="回书架">
-        墨台
+        <img className="brand-mark" src={logoUrl} alt="" />
+        轻文AI
       </button>
       <span className="crumb">书架 /</span>
       <span className="title">{project?.title ?? '未选择作品'}</span>
@@ -907,8 +909,8 @@ export function RightPanel(props: {
         <button className={props.tab === 'pipeline' ? 'on' : ''} onClick={() => props.onTab('pipeline')}>
           管线
         </button>
-        <button className="tab-gear" onClick={props.onSettings} title="设置（模型、Key、生成参数）">
-          设
+        <button className="tab-gear" onClick={props.onSettings} title="设置（模型、Key、生成参数）" aria-label="设置">
+          ⚙
         </button>
       </div>
       <div className="panel-body">

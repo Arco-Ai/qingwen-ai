@@ -6,6 +6,7 @@ import { makeCover, shrinkImage } from './cover.js';
 import { ContextMenu, type MenuItem } from './book-menu.js';
 import { PromptDialog } from './dialogs.js';
 import { CoverAiDialog } from './cover-ai.js';
+import logoUrl from './assets/icon-mark.png';
 
 /**
  * 书架 —— 客户端的第一屏，也是打开任何一本书之后随时能回到的地方。
@@ -514,8 +515,8 @@ export function HomePage(props: {
       {/* 左侧导航：跟工作台里的 rail 是同一套视觉语言 */}
       <aside className="shelf-rail">
         <div className="shelf-logo">
-          <span className="shelf-logo-mark">墨台</span>
-          <span className="shelf-logo-sub">InkDesk</span>
+          <img className="shelf-logo-mark" src={logoUrl} alt="" />
+          <span className="shelf-logo-name">轻文AI</span>
         </div>
 
         <div className="shelf-rail-group">

@@ -1,8 +1,8 @@
 {
-  "name": "inkdesk",
+  "name": "qingwen-ai",
   "version": "0.0.1",
   "private": true,
-  "description": "墨台 InkDesk — 本地优先的长篇小说写作客户端",
+  "description": "轻文AI — 本地优先的长篇小说写作客户端",
   "type": "module",
   "main": "dist/electron/main.cjs",
   "engines": {

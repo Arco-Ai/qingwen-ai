@@ -1,15 +1,16 @@
-# 墨台 打包配置
+# 轻文AI 打包配置
 #
 # 只打两样东西：主进程 bundle 和界面静态文件。渲染层与引擎都在 dist 里，
 # 运行时不需要 node_modules（react 已经打进 renderer/assets），所以整包只有几 MB。
-appId: com.arcodesk.inkdesk
-productName: 墨台
+appId: com.qingwen.ai
+productName: 轻文AI
 directories:
   output: release
   buildResources: build
 
 files:
   - dist/**
+  - build/icon.png
   - package.json
   - '!**/*.map'
 
@@ -23,8 +24,10 @@ win:
     - target: portable
       arch:
         - x64
-  # 关掉 rcedit 改写 exe 元信息（要额外下 winCodeSign），先保住能打包
-  signAndEditExecutable: false
+  # exe 的图标与版本信息由 rcedit 写进去（signExecutable: false 只跳过签名）。
+  # 之前写的是 signAndEditExecutable: false——那会把图标也一起跳过，exe 一直是 Electron 默认图标。
+  icon: build/icon.ico
+  signExecutable: false
 
 portable:
-  artifactName: 墨台.exe
+  artifactName: 轻文AI.exe

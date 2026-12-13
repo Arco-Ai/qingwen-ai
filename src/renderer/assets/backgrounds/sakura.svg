@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <path id="p" d="M0 -13C7 -9 9 3 0 13C-9 3 -7 -9 0 -13Z"/>
+    <radialGradient id="glow"><stop offset="0" stop-color="#fbd3da" stop-opacity=".55"/><stop offset="1" stop-color="#fbd3da" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect width="1600" height="1000" fill="#fdf7f4"/>
+  <ellipse cx="140" cy="90" rx="520" ry="360" fill="url(#glow)"/>
+  <ellipse cx="1480" cy="930" rx="560" ry="380" fill="url(#glow)"/>
+  <g>
+    <use href="#p" transform="translate(116 536) rotate(183) scale(0.62)" fill="#ee93a6" fill-opacity="0.42"/>
+    <use href="#p" transform="translate(1009 583) rotate(18) scale(1.22)" fill="#f7c6cf" fill-opacity="0.50"/>
+    <use href="#p" transform="translate(463 144) rotate(294) scale(0.90)" fill="#f7c6cf" fill-opacity="0.48"/>
+    <use href="#p" transform="translate(596 548) rotate(74) scale(0.62)" fill="#ee93a6" fill-opacity="0.71"/>
+    <use href="#p" transform="translate(579 248) rotate(29) scale(1.45)" fill="#ee93a6" fill-opacity="0.54"/>
+    <use href="#p" transform="translate(1400 729) rotate(43) scale(1.68)" fill="#f9d7dc" fill-opacity="0.59"/>
+    <use href="#p" transform="translate(243 489) rotate(275) scale(1.32)" fill="#f9d7dc" fill-opacity="0.66"/>
+    <use href="#p" transform="translate(1275 69) rotate(251) scale(0.86)" fill="#f9d7dc" fill-opacity="0.43"/>
+    <use href="#p" transform="translate(1035 993) rotate(139) scale(0.88)" fill="#f3a9b8" fill-opacity="0.70"/>
+    <use href="#p" transform="translate(1505 355) rotate(79) scale(1.12)" fill="#f7c6cf" fill-opacity="0.53"/>
+    <use href="#p" transform="translate(637 917) rotate(145) scale(0.74)" fill="#f7c6cf" fill-opacity="0.53"/>
+    <use href="#p" transform="translate(1311 864) rotate(129) scale(1.03)" fill="#f7c6cf" fill-opacity="0.80"/>
+    <use href="#p" transform="translate(241 176) rotate(175) scale(0.82)" fill="#f9d7dc" fill-opacity="0.67"/>
+    <use href="#p" transform="translate(451 146) rotate(115) scale(1.25)" fill="#f3a9b8" fill-opacity="0.46"/>
+    <use href="#p" transform="translate(305 985) rotate(216) scale(0.68)" fill="#f7c6cf" fill-opacity="0.45"/>
+    <use href="#p" transform="translate(859 949) rotate(75) scale(0.63)" fill="#f9d7dc" fill-opacity="0.57"/>
+    <use href="#p" transform="translate(1529 602) rotate(176) scale(0.68)" fill="#ee93a6" fill-opacity="0.84"/>
+    <use href="#p" transform="translate(774 86) rotate(95) scale(0.94)" fill="#f7c6cf" fill-opacity="0.77"/>
+    <use href="#p" transform="translate(146 845) rotate(128) scale(1.59)" fill="#f9d7dc" fill-opacity="0.50"/>
+    <use href="#p" transform="translate(1213 195) rotate(289) scale(1.01)" fill="#ee93a6" fill-opacity="0.49"/>
+    <use href="#p" transform="translate(569 29) rotate(93) scale(0.87)" fill="#f9d7dc" fill-opacity="0.71"/>
+    <use href="#p" transform="translate(1528 365) rotate(71) scale(0.81)" fill="#f3a9b8" fill-opacity="0.49"/>
+    <use href="#p" transform="translate(286 789) rotate(350) scale(1.47)" fill="#ee93a6" fill-opacity="0.58"/>
+    <use href="#p" transform="translate(1189 85) rotate(10) scale(1.69)" fill="#ee93a6" fill-opacity="0.67"/>
+    <use href="#p" transform="translate(1568 657) rotate(47) scale(1.18)" fill="#f3a9b8" fill-opacity="0.41"/>
+    <use href="#p" transform="translate(843 934) rotate(297) scale(1.55)" fill="#f9d7dc" fill-opacity="0.49"/>
+    <use href="#p" transform="translate(1323 878) rotate(184) scale(0.72)" fill="#f7c6cf" fill-opacity="0.79"/>
+    <use href="#p" transform="translate(974 776) rotate(223) scale(0.71)" fill="#f3a9b8" fill-opacity="0.45"/>
+    <use href="#p" transform="translate(1255 106) rotate(100) scale(0.84)" fill="#ee93a6" fill-opacity="0.75"/>
+    <use href="#p" transform="translate(1344 137) rotate(26) scale(1.06)" fill="#f3a9b8" fill-opacity="0.51"/>
+    <use href="#p" transform="translate(340 303) rotate(338) scale(1.44)" fill="#f9d7dc" fill-opacity="0.69"/>
+    <use href="#p" transform="translate(351 953) rotate(356) scale(1.11)" fill="#f7c6cf" fill-opacity="0.77"/>
+    <use href="#p" transform="translate(1130 994) rotate(128) scale(1.03)" fill="#f9d7dc" fill-opacity="0.44"/>
+    <use href="#p" transform="translate(31 554) rotate(119) scale(0.57)" fill="#f3a9b8" fill-opacity="0.68"/>
+    <use href="#p" transform="translate(181 919) rotate(30) scale(1.56)" fill="#f7c6cf" fill-opacity="0.52"/>
+    <use href="#p" transform="translate(433 130) rotate(295) scale(1.60)" fill="#f7c6cf" fill-opacity="0.52"/>
+    <use href="#p" transform="translate(293 895) rotate(32) scale(0.57)" fill="#f7c6cf" fill-opacity="0.52"/>
+    <use href="#p" transform="translate(107 863) rotate(199) scale(0.94)" fill="#f9d7dc" fill-opacity="0.82"/>
+    <use href="#p" transform="translate(995 43) rotate(349) scale(1.63)" fill="#f7c6cf" fill-opacity="0.52"/>
+    <use href="#p" transform="translate(323 312) rotate(104) scale(1.42)" fill="#f7c6cf" fill-opacity="0.63"/>
+    <use href="#p" transform="translate(59 18) rotate(185) scale(1.67)" fill="#ee93a6" fill-opacity="0.51"/>
+    <use href="#p" transform="translate(170 819) rotate(300) scale(1.12)" fill="#f9d7dc" fill-opacity="0.58"/>
+    <use href="#p" transform="translate(1100 982) rotate(254) scale(1.51)" fill="#ee93a6" fill-opacity="0.69"/>
+    <use href="#p" transform="translate(1583 982) rotate(225) scale(0.57)" fill="#ee93a6" fill-opacity="0.80"/>
+    <use href="#p" transform="translate(1393 671) rotate(106) scale(0.83)" fill="#f7c6cf" fill-opacity="0.61"/>
+    <use href="#p" transform="translate(430 4) rotate(355) scale(0.93)" fill="#f3a9b8" fill-opacity="0.55"/>
+    <use href="#p" transform="translate(1545 310) rotate(137) scale(0.55)" fill="#f7c6cf" fill-opacity="0.61"/>
+    <use href="#p" transform="translate(397 776) rotate(52) scale(1.49)" fill="#ee93a6" fill-opacity="0.66"/>
+    <use href="#p" transform="translate(36 304) rotate(191) scale(1.22)" fill="#ee93a6" fill-opacity="0.74"/>
+    <use href="#p" transform="translate(455 619) rotate(257) scale(1.50)" fill="#ee93a6" fill-opacity="0.63"/>
+    <use href="#p" transform="translate(1174 812) rotate(182) scale(1.15)" fill="#f3a9b8" fill-opacity="0.78"/>
+    <use href="#p" transform="translate(1093 693) rotate(48) scale(0.59)" fill="#f3a9b8" fill-opacity="0.56"/>
+    <use href="#p" transform="translate(603 451) rotate(191) scale(0.57)" fill="#f9d7dc" fill-opacity="0.51"/>
+    <use href="#p" transform="translate(5 798) rotate(193) scale(1.13)" fill="#f3a9b8" fill-opacity="0.70"/>
+    <use href="#p" transform="translate(460 47) rotate(216) scale(0.78)" fill="#f9d7dc" fill-opacity="0.55"/>
+    <use href="#p" transform="translate(994 133) rotate(350) scale(1.11)" fill="#f7c6cf" fill-opacity="0.44"/>
+    <use href="#p" transform="translate(743 466) rotate(72) scale(1.58)" fill="#ee93a6" fill-opacity="0.84"/>
+    <use href="#p" transform="translate(28 459) rotate(162) scale(1.66)" fill="#f7c6cf" fill-opacity="0.52"/>
+    <use href="#p" transform="translate(1466 931) rotate(269) scale(0.65)" fill="#f9d7dc" fill-opacity="0.52"/>
+    <use href="#p" transform="translate(212 820) rotate(253) scale(1.57)" fill="#ee93a6" fill-opacity="0.50"/>
+    <use href="#p" transform="translate(666 376) rotate(117) scale(0.93)" fill="#ee93a6" fill-opacity="0.55"/>
+    <use href="#p" transform="translate(192 926) rotate(104) scale(1.59)" fill="#ee93a6" fill-opacity="0.57"/>
+    <use href="#p" transform="translate(624 870) rotate(272) scale(1.61)" fill="#f9d7dc" fill-opacity="0.78"/>
+    <use href="#p" transform="translate(163 835) rotate(90) scale(1.63)" fill="#f9d7dc" fill-opacity="0.52"/>
+  </g>
+</svg>

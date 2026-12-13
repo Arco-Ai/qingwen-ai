@@ -33,7 +33,7 @@ const staticDir = process.env.INKDESK_STATIC ?? (existsSync(join(builtRenderer, 
 // 只有命令行/开发形态放行 Vite 的 5301；桌面版不传，Origin 端口必须完全一致
 startApp({ dataDir, port, staticDir, dataDirInfo: resolved, devVitePort: 5301 })
   .then((app) => {
-    console.log(`墨台引擎已启动 http://127.0.0.1:${app.port}`);
+    console.log(`轻文AI 引擎已启动 http://127.0.0.1:${app.port}`);
     console.log(`数据目录 ${dataDir}${resolved.source === 'pointer' ? '（界面改过位置）' : resolved.source === 'env' ? '（环境变量指定）' : ''}`);
     if (resolved.warning) console.warn(`⚠ ${resolved.warning}`);
     if (!staticDir) console.log('未检测到 dist/renderer，只提供 API；界面请用 npm run dev:web');

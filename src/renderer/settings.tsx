@@ -11,6 +11,7 @@ import {
 } from '../shared/providers.js';
 import { api, type DataDirPayload, type ProvidersPayload, type SettingsPayload } from './api.js';
 import { DataDirDialog } from './datadir.js';
+import { BackgroundPicker, BACKGROUND_KEY, BACKGROUND_OPACITY_KEY } from './backgrounds.js';
 
 /**
  * 设置面板。
@@ -943,13 +944,29 @@ export function SettingsDialog(props: {
             )}
 
             {settings && sec === 'page' && (
-              <div className="set-block">
-                <div className="set-block-title">阅读与分页</div>
-                {field('page.bubblesPerPage')}
-                {field('page.fontSize')}
-                {field('page.lineHeight')}
-                {field('page.width')}
-              </div>
+              <>
+                {/* 背景放在最上面：它是这一页里唯一"看得见"的设置，藏在滚动条下面等于没有 */}
+                <div className="set-block">
+                  <div className="set-block-title">背景</div>
+                  <BackgroundPicker
+                    value={values[BACKGROUND_KEY]}
+                    opacity={values[BACKGROUND_OPACITY_KEY]}
+                    scope={props.scope}
+                    overridden={(overrides[BACKGROUND_KEY] ?? []).includes(props.scope)}
+                    inherited={props.scope === 'project' && (overrides[BACKGROUND_KEY] ?? []).includes('app')}
+                    onPick={(v) => props.onSaveSetting(BACKGROUND_KEY, v)}
+                    onOpacity={(n) => props.onSaveSetting(BACKGROUND_OPACITY_KEY, n)}
+                    onReset={() => props.onResetSetting(BACKGROUND_KEY)}
+                  />
+                </div>
+                <div className="set-block">
+                  <div className="set-block-title">阅读与分页</div>
+                  {field('page.bubblesPerPage')}
+                  {field('page.fontSize')}
+                  {field('page.lineHeight')}
+                  {field('page.width')}
+                </div>
+              </>
             )}
 
             {settings && sec === 'data' && (
@@ -980,7 +997,7 @@ export function SettingsDialog(props: {
                     </div>
                   )}
                   {dirInfo?.pending && (
-                    <div className="notice">已改到 {dirInfo.pending.dataDir}，重启墨台后生效。</div>
+                    <div className="notice">已改到 {dirInfo.pending.dataDir}，重启轻文AI 后生效。</div>
                   )}
                   {dirInfo?.warning && <div className="notice">{dirInfo.warning}</div>}
                 </div>
