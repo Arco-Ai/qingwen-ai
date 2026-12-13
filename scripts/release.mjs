@@ -63,7 +63,9 @@ const cmp = (() => {
   for (let i = 0; i < 3; i++) if (a[i] !== b[i]) return a[i] < b[i] ? -1 : 1;
   return 0;
 })();
-if (cmp <= 0) throw new Error(`新版本 ${next} 不比当前 ${current} 新`);
+// 允许"按当前版本发布"：第一次发版时 package.json 里的版本就是要发的版本
+if (cmp < 0) throw new Error(`新版本 ${next} 比当前 ${current} 旧`);
+if (cmp === 0) console.log('按当前版本发布（版本号不变）');
 
 const notes = (opt('notes-file') ? readFileSync(opt('notes-file'), 'utf8') : opt('notes') || '').trim() || `轻文AI v${next}`;
 
