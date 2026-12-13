@@ -114,6 +114,21 @@ npm run dist
 
 `scripts/make-icon.mjs` 只用 Node 自带的 zlib，不装任何图像库。
 
+## 发布与更新
+
+客户端会静默检查 GitHub Releases；发现比当前版本新，就在右下角浮一张小卡片，点「去下载」打开发布页。现在只做提示，不自动下载替换。
+
+发布一个新版本（需要令牌；令牌只用于这一步）：
+
+```bash
+GH_TOKEN=github_pat_... npm run release -- 0.1.1
+# 或者 npm run release -- patch|minor|major
+# 可选：--notes "说明" / --notes-file notes.md / --draft / --dry-run
+```
+
+脚本会：改 `package.json` 版本号 → 构建并打包到 `.tmp/relbuild`（不碰 `release/` 里你在检查的那份）→ 建 `v<版本>` 的 Release → 上传 `轻文AI-<版本>.exe` 和 `latest.json`（版本、sha256、大小、说明）。
+版本号的提交与源码推送由你自己决定，脚本不动 git。
+
 ## 跑起来
 
 ```bash

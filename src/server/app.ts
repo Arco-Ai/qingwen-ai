@@ -90,6 +90,8 @@ export interface AppOptions {
    * 密钥读不出来但**不会被覆盖**（见 ProviderRegistry.setKey）。
    */
   secretCodec?: SecretCodec;
+  /** 桌面版传进来：界面要显示版本号，更新提示也要拿它做对比 */
+  appVersion?: string;
 }
 
 export interface App {
@@ -408,6 +410,7 @@ export function startApp(opts: AppOptions): Promise<App> {
       demoAvailable: true,
       settingsSpec: SETTINGS_SPEC,
       dataDir: opts.dataDir,
+      version: opts.appVersion ?? null,
     });
   });
 

@@ -263,6 +263,8 @@ export const api = {
       provider: { id: string; name: string; model: string } | null;
       settingsSpec: SettingSpec[];
       dataDir: string;
+      /** 桌面版的版本号；开发/命令行形态是 null */
+      version: string | null;
     }>('/api/bootstrap'),
   tree: (projectId: string) =>
     req<{ project: Project; chapters: TreeChapter[] }>(`/api/projects/${projectId}/tree`, {

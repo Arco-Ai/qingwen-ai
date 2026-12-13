@@ -3,6 +3,7 @@ import { existsSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { startApp } from '../server/app.js';
 import { resolveDataDir } from '../server/datadir.js';
+import { compareVersions, parseLatestRelease } from '../shared/update.js';
 
 /**
  * Electron 外壳。
@@ -69,6 +70,7 @@ async function main() {
     staticDir: existsSync(join(staticDir, 'index.html')) ? staticDir : undefined,
     dataDirInfo: resolved,
     secretCodec,
+    appVersion: app.getVersion(),
     /** 换完位置点"立即重启"：桌面版是唯一能自己重来的形态 */
     onRestart: () => {
       app.relaunch();
@@ -90,6 +92,37 @@ async function main() {
   });
 
   const icon = join(app.getAppPath(), 'build', 'icon.png');
+  /**
+   * 检查更新（C 方案：只查、只提示，不自动下载替换）。
+   *
+   * 查的是公开仓库的 releases/latest，不需要令牌；超时 8 秒，
+   * 失败就把原因带回去，界面自己决定要不要说出来。
+   */
+  ipcMain.handle('inkdesk:check-update', async () => {
+    const current = app.getVersion();
+    try {
+      const res = await fetch('https://api.github.com/repos/Arco-Ai/qingwen-ai/releases/latest', {
+        headers: { accept: 'application/vnd.github+json', 'user-agent': 'qingwen-ai' },
+        signal: AbortSignal.timeout(8000),
+      });
+      if (res.status === 404) return { ok: true, current, latest: null, newer: false };
+      if (!res.ok) return { ok: false, current, error: `GitHub 返回 ${res.status}` };
+      const info = parseLatestRelease(await res.json());
+      if (!info) return { ok: false, current, error: '发布信息读不出来' };
+      return {
+        ok: true,
+        current,
+        latest: info.version,
+        newer: compareVersions(info.version, current) > 0,
+        url: info.page,
+        notes: info.notes,
+        publishedAt: info.publishedAt,
+      };
+    } catch (e) {
+      return { ok: false, current, error: (e as Error).message || '检查更新失败' };
+    }
+  });
+
   const win = new BrowserWindow({
     width: 1440,
     height: 920,

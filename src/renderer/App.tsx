@@ -9,6 +9,7 @@ import { HomePage } from './home.js';
 import { PromptDialog, type PromptSpec } from './dialogs.js';
 import { SettingsDialog } from './settings.js';
 import { BackgroundLayer, BACKGROUND_KEY, BACKGROUND_OPACITY_KEY } from './backgrounds.js';
+import { UpdateNotice, useUpdateCheck } from './update.js';
 import { splitKeys, type LoreEntry } from '../shared/lore.js';
 import { LorePanel, LoreDialog, draftOf, emptyDraft, draftFromSelection, type LoreDraft } from './lore.js';
 import { HealthDialog } from './memory.js';
@@ -38,6 +39,7 @@ interface Boot {
   hasKey: boolean;
   settingsSpec: SettingSpec[];
   dataDir: string;
+  version: string | null;
 }
 
 interface StreamState {
@@ -52,6 +54,8 @@ interface StreamState {
 
 export function App() {
   const [boot, setBoot] = useState<Boot | null>(null);
+  /** 启动后静默查一次更新，有新版本就在右下角浮一张小卡片 */
+  const updateNotice = useUpdateCheck();
   /** 书架 与 写作台 是两个页面：书架是客户端的第一屏，写作台是打开一本书之后 */
   const [route, setRoute] = useState<'shelf' | 'work'>('shelf');
   const [projectId, setProjectId] = useState<string | null>(null);
@@ -1851,6 +1855,7 @@ export function App() {
       onProvidersChanged={onProvidersChanged}
       projectId={projectId ?? undefined}
       dataDir={boot.dataDir}
+      version={boot.version}
     />
   );
 
@@ -2037,6 +2042,7 @@ export function App() {
         {purgeNode}
         {exportNode}
         {toast && <div className="toast">{toast}</div>}
+        {updateNotice.info && <UpdateNotice {...updateNotice.info} onClose={updateNotice.dismiss} />}
       </>
     );
   }
@@ -2571,6 +2577,7 @@ export function App() {
         />
       )}
 
+      {updateNotice.info && <UpdateNotice {...updateNotice.info} onClose={updateNotice.dismiss} />}
       {toast && <div className="toast">{toast}</div>}
     </div>
   );

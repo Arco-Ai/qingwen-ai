@@ -12,6 +12,7 @@ import {
 import { api, type DataDirPayload, type ProvidersPayload, type SettingsPayload } from './api.js';
 import { DataDirDialog } from './datadir.js';
 import { BackgroundPicker, BACKGROUND_KEY, BACKGROUND_OPACITY_KEY } from './backgrounds.js';
+import { canCheckUpdate, checkUpdate } from './desktop.js';
 
 /**
  * 设置面板。
@@ -561,6 +562,8 @@ export function SettingsDialog(props: {
   onProvidersChanged: () => void;
   projectId?: string;
   dataDir: string;
+  /** 桌面版的版本号；开发/命令行形态是 null */
+  version?: string | null;
 }) {
   const { open, onClose, settings, spec } = props;
   const [sec, setSec] = useState<SectionKey>('model');
@@ -572,7 +575,35 @@ export function SettingsDialog(props: {
   /** 存储位置：只有"数据"这一页要，点了才取 */
   const [dirInfo, setDirInfo] = useState<DataDirPayload | null>(null);
   const [dirOpen, setDirOpen] = useState(false);
+  /** 检查更新的结果：只在这一页里显示，不动全局状态 */
+  const [upd, setUpd] = useState<{ busy: boolean; msg: string; url?: string } | null>(null);
   const panelRef = useRef<HTMLDivElement>(null);
+
+  const runUpdateCheck = async () => {
+    if (!canCheckUpdate()) {
+      setUpd({ busy: false, msg: '开发版（浏览器 / 命令行）不检查更新' });
+      return;
+    }
+    setUpd({ busy: true, msg: '' });
+    const r = await checkUpdate();
+    if (!r) {
+      setUpd({ busy: false, msg: '这个形态不支持检查更新' });
+      return;
+    }
+    if (!r.ok) {
+      setUpd({ busy: false, msg: `检查失败：${r.error ?? '未知原因'}` });
+      return;
+    }
+    if (!r.latest) {
+      setUpd({ busy: false, msg: `当前 ${r.current}：还没有发布过版本` });
+      return;
+    }
+    if (!r.newer) {
+      setUpd({ busy: false, msg: `当前 ${r.current}，已是最新` });
+      return;
+    }
+    setUpd({ busy: false, msg: `发现新版本 v${r.latest}（当前 ${r.current}）`, url: r.url });
+  };
 
   useEffect(() => {
     if (!open) return;
@@ -1004,6 +1035,22 @@ export function SettingsDialog(props: {
                 <div className="set-block">
                   <div className="set-block-title">备份</div>
                   {field('data.autoBackup')}
+                </div>
+                <div className="set-block">
+                  <div className="set-block-title">版本</div>
+                  <div className="set-path">
+                    <code>轻文AI {props.version ?? '开发版'}</code>
+                    <button className="ghost" disabled={upd?.busy} onClick={() => void runUpdateCheck()}>
+                      {upd?.busy ? '检查中…' : '检查更新'}
+                    </button>
+                    {upd?.url && (
+                      <button className="ghost" onClick={() => window.open(upd.url as string, '_blank')}>
+                        去下载
+                      </button>
+                    )}
+                  </div>
+                  {upd && !upd.busy && upd.msg && <div className="set-hint">{upd.msg}</div>}
+                  <div className="set-hint">新版本发在 GitHub Releases；下载后替换掉 exe 即可，作品库不受影响。</div>
                 </div>
               </>
             )}

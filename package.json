@@ -1,6 +1,6 @@
 {
   "name": "qingwen-ai",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "private": true,
   "description": "轻文AI — 本地优先的长篇小说写作客户端",
   "type": "module",
@@ -19,7 +19,8 @@
     "test": "vitest run --pool=threads --no-file-parallelism",
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "dist": "npm run build && electron-builder --win portable"
+    "dist": "npm run build && electron-builder --win portable",
+    "release": "node scripts/release.mjs"
   },
   "devDependencies": {
     "@types/node": "^22.10.2",

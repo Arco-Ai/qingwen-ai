@@ -6699,3 +6699,66 @@ body.has-bg.bg-dark .seam {
   min-height: 260px;
   max-height: 48vh;
 }
+
+
+/* =====================================================================
+ * 更新提示：右下角一张小卡片
+ *
+ * 不自动下载替换（那是下一步的事），只把"有新版本 + 去哪下"说清楚。
+ * 固定定位、不占布局；点过"以后再说"的版本记在 localStorage，不再重复弹。
+ * ===================================================================== */
+
+.update-notice {
+  position: fixed;
+  right: 18px;
+  bottom: 112px;
+  z-index: 40;
+  width: 320px;
+  padding: 12px 14px;
+  background: #ffffff;
+  border: var(--edge) solid var(--frame);
+  border-radius: 10px;
+  box-shadow: 6px 6px 0 var(--frame);
+  font-size: 12.5px;
+}
+.update-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.update-head b {
+  font-size: 13.5px;
+}
+.update-x {
+  margin-left: auto;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink-3);
+  box-shadow: none;
+}
+.update-x:hover:not(:disabled) {
+  color: var(--ink);
+  background: var(--paper-2);
+}
+.update-notes {
+  margin-top: 4px;
+  color: var(--ink-3);
+  line-height: 1.6;
+}
+.update-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+.update-actions .primary {
+  padding: 3px 12px;
+  font-size: 12.5px;
+}
+.update-tip {
+  color: var(--ink-3);
+  font-size: 11px;
+}
