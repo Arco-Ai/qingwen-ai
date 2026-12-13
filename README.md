@@ -1,35 +1,29 @@
-# 轻文AI · 隔离版
+# 轻文AI
 
-[InkDesk](https://github.com/Arco-Ai/InkDesk) 的一个分支，现名「轻文AI」：在上游基础上加了四个功能，附一个文风 MOD 与三段范例。
+本地优先的长篇小说写作客户端：书目、场景、设定、记忆、MOD 都在本机，稿子不出这台机器。
 
 **不含任何稿件、设定、API 密钥或本地数据库** —— 克隆下来就是一个干净的客户端，第一次启动会新建空库。
 
----
+这一版是隔离版：只带一个文风 MOD 和三段范例。
 
-## 与上游的关系
+## 能做什么
 
-fork 自 `Arco-Ai/InkDesk`，基线提交 `cdb9c85`（注入正文加「编辑这段」）。
+### 全局 MOD 库
 
-四项功能全是**新增**，没有改动原有行为；测试（580 个）全部通过。
-
-## 这一版加了什么
-
-### 1. 全局 MOD 库
-
-原来 MOD 是随书存的，写第二本书要从头配一遍。现在多了一个跨书的全局库：
+MOD 是「一段可以单独开关的写作规矩」。默认随书存，写第二本书要重新配一遍；所以另有一个跨书的全局库：
 
 - `mods` 表里用保留的 `projectId = '__global__'` 存全局条目，并建一行隐藏的宿主项目满足外键（迁移 v11）
 - 书架、回收站、`listProjects` 三处查询都过滤掉这行，它不会出现在界面上
 - MOD 页签顶部多一块「全局库」，每条一个「加入本书」，右上角「全部加入」
 - 加入是**复制**，不是引用：改本书那份不影响全局库，反之亦然（按名字去重）
 
-新增路由：`GET/POST/DELETE /api/global/mods*`、`POST /api/projects/:id/mods/from-global`
+路由：`GET/POST/DELETE /api/global/mods*`、`POST /api/projects/:id/mods/from-global`
 
 涉及文件：`server/app.ts`、`server/db/schema.ts`、`server/db/repo.ts`、`renderer/mods.tsx`、`renderer/App.tsx`
 
-### 2. 正文里的折叠卡片
+### 正文里的折叠卡片
 
-状态卡、记忆表这类内容有几屏长，摊在正文里会把故事切两半。现在正文渲染时会识别三种写法，折叠成一行标题（点开才展开）：
+状态卡、记忆表这类内容有几屏长，摊在正文里会把故事切两半。正文渲染时会识别三种写法，折叠成一行标题（点开才展开）：
 
 ```
 <details><summary>标题</summary>内容</details>    外部平台的原生格式，可以直接粘
@@ -42,11 +36,11 @@ fork 自 `Arco-Ai/InkDesk`，基线提交 `cdb9c85`（注入正文加「编辑�
 
 涉及文件：`renderer/ui.tsx`（`parseProse` / `foldDiamondBlocks` / `ProseCard`）、`renderer/styles.css`
 
-### 3. 模型拒绝检测
+### 模型拒绝检测
 
-模型有时不写正文，而是回一段「I cannot fulfill…」或「这个我没法写」。以前这段会被当成正文落库，看起来像写崩了。
+模型有时不写正文，而是回一段「I cannot fulfill…」或「这个我没法写」。这段要是被当成正文落库，看起来就像写崩了。
 
-现在生成完先扫一遍：文本短（< 1200 字）且开头命中拒绝句式时，判为拒绝，**不落库**，改为推一个 `refusal` 事件，界面提示换 provider 或改概要。
+生成完先扫一遍：文本短（< 1200 字）且开头命中拒绝句式时，判为拒绝，**不落库**，改为推一个 `refusal` 事件，界面提示换 provider 或改概要。
 
 ```
 I cannot / can't / won't fulfill|assist|provide|generate|write…
@@ -60,9 +54,9 @@ violates safety|usage|content policy
 
 涉及文件：`server/services/generate.ts`（`detectRefusal`）、`shared/events.ts`、`renderer/App.tsx`
 
-### 4. 基底提示词可整段替换
+### 基底提示词可整段替换
 
-原来系统提示的 `base` 段是写死的五行（"你在写一部长篇小说正文…"）。现在设置里多了一项「基底提示词」，按书生效：
+系统提示的 `base` 段默认是五行（"你在写一部长篇小说正文…"）。设置里多了一项「基底提示词」，按书生效：
 
 - 留空 → 用默认那五行
 - 填了 → **整段替换** `base`，接管 system 段的结构
@@ -72,13 +66,22 @@ violates safety|usage|content policy
 
 涉及文件：`shared/settings.ts`（`writing.base`）、`shared/types.ts`（`PipelineContext.baseOverride`）、`core/pipeline/compose.ts`、`server/services/context.ts`
 
----
+### 背景图
+
+设置 → 界面 → 背景。六款内置（网点纸 / 原稿方格 / 青海波 / 水彩 / 樱吹雪 / 夜航），都是仓库里的 SVG，不占体积、不联网。
+
+- 背景只铺在卡片之间的空隙里，正文卡片始终是白底黑边；浓度可调（10–100%），默认 70%
+- 深色背景会自动把画布上没装在卡片里的那几行字换成浅色——靠量图的平均亮度判断，上传的图也一样
+- 可以「全局」设一份，也可以「这本书」单独覆盖（设置面板右上角切换作用域）
+- 上传的图片存在 `<数据目录>/backgrounds/`，跟着作品库一起搬；只收 png / jpg / webp，超过 2560 宽会先缩小
+
+加一款内置背景：把 SVG 放进 `src/renderer/assets/backgrounds/`，在 `src/renderer/backgrounds.tsx` 的 `BG_PRESETS` 里登记一行。
 
 ## 附带的示例
 
 ```
-mods/日式轻小说文风.inkdesk-mod.json     一个纯文风模块（约 420 token）
-examples/                               三段用它单独生成的结果
+mods/      一个纯文风模块（约 420 token）
+examples/  三段用它单独生成的结果
 ```
 
 文风模块只影响「怎么写」，不涉及题材或尺度，可直接导入轻文AI 试用。
@@ -121,7 +124,7 @@ npm run dist       # 打包 portable exe（复用本地 electron，不联网下�
 npm test           # 580 个测试
 ```
 
-数据目录默认在用户目录下，可用环境变量 `INKDESK_DATA` 指定。第一次启动会建库。
+数据目录默认在用户目录下，第一次启动会建库。
 
 ## 不包含什么
 
@@ -135,4 +138,4 @@ npm test           # 580 个测试
 
 ## 许可
 
-沿用上游：作者尚未选定许可（见 `README-upstream.md` 末尾）。
+作者尚未选定许可。
