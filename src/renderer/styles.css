@@ -6317,6 +6317,7 @@ input[type='radio'] {
   box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.55);
 }
 
+/* 书架左上角的品牌标：图标 + 名字 + 一行小字，三件套收紧成一块 */
 .shelf-logo {
   align-items: center;
   gap: 10px;
@@ -6324,18 +6325,33 @@ input[type='radio'] {
 }
 .shelf-logo .shelf-logo-mark {
   display: block;
-  width: 40px;
-  height: 40px;
+  flex: none;
+  width: 42px;
+  height: 42px;
   padding: 0;
-  border-radius: 9px;
+  border-radius: 10px;
   background: none;
+}
+.shelf-logo-text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
 }
 .shelf-logo .shelf-logo-name {
   font-family: var(--display);
-  font-size: 19px;
+  font-size: 20px;
   font-weight: 800;
   letter-spacing: 0.06em;
+  line-height: 1.1;
   color: var(--ink);
+  white-space: nowrap;
+}
+.shelf-logo .shelf-logo-sub {
+  font-size: 9.5px;
+  letter-spacing: 0.22em;
+  color: var(--ink-3);
+  white-space: nowrap;
 }
 
 /* ---- 右栏页签：320px 里五个页签加一个齿轮都要放得下 ---- */

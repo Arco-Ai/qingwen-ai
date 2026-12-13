@@ -516,7 +516,10 @@ export function HomePage(props: {
       <aside className="shelf-rail">
         <div className="shelf-logo">
           <img className="shelf-logo-mark" src={logoUrl} alt="" />
-          <span className="shelf-logo-name">轻文AI</span>
+          <span className="shelf-logo-text">
+            <b className="shelf-logo-name">轻文AI</b>
+            <span className="shelf-logo-sub">本地写作</span>
+          </span>
         </div>
 
         <div className="shelf-rail-group">
