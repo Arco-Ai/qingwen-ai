@@ -126,7 +126,7 @@ GH_TOKEN=github_pat_... npm run release -- 0.1.1
 # 可选：--notes "说明" / --notes-file notes.md / --draft / --dry-run
 ```
 
-脚本会：改 `package.json` 版本号 → 构建并打包到 `.tmp/relbuild`（不碰 `release/` 里你在检查的那份）→ 建 `v<版本>` 的 Release → 上传 `轻文AI-<版本>.exe` 和 `latest.json`（版本、sha256、大小、说明）。
+脚本会：改 `package.json` 版本号 → 构建并打包到 `.tmp/relbuild`（不碰 `release/` 里你在检查的那份）→ 建 `v<版本>` 的 Release → 上传 `QingwenAI-<版本>.exe` 和 `latest.json`（版本、sha256、大小、说明）。
 版本号的提交与源码推送由你自己决定，脚本不动 git。
 
 ## 跑起来

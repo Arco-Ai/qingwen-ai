@@ -149,10 +149,11 @@ if (!DRY) {
   };
 
   console.log('传 exe…');
-  await upload(`轻文AI-${next}.exe`, exeBuf, 'application/octet-stream');
+  // 附件名用英文：GitHub 会悄悄吞掉中文前缀（实测「轻文AI-0.1.0.exe」传上去只剩「AI-0.1.0.exe」）
+  await upload(`QingwenAI-${next}.exe`, exeBuf, 'application/octet-stream');
   const meta = {
     version: next,
-    exe: `轻文AI-${next}.exe`,
+    exe: `QingwenAI-${next}.exe`,
     sha256,
     bytes: exeBuf.length,
     publishedAt: new Date().toISOString(),
