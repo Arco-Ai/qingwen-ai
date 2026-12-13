@@ -677,13 +677,50 @@ export function Composer(props: {
   /** 流式输出：关掉就整段写好再显示 */
   streamMode?: boolean;
   onStreamMode?: (v: boolean) => void;
+  /**
+   * 草稿的归属（这一场）。传了就按场景把没发出去的输入存到 localStorage：
+   * 程序被关掉、崩溃、断电，下次打开这一场草稿还在。
+   */
+  draftKey?: string | null;
 }) {
   const [text, setText] = useState('');
   const ref = useRef<HTMLTextAreaElement>(null);
+  const draftStore = props.draftKey ? `inkdesk.composer.${props.draftKey}` : '';
+  const restoredFor = useRef<string | null>(null);
+
+  const saveDraft = (v: string) => {
+    if (!draftStore) return;
+    try {
+      if (v) localStorage.setItem(draftStore, v);
+      else localStorage.removeItem(draftStore);
+    } catch {
+      /* 隐私模式 / 存储满了：草稿保不住，但绝不能挡住写字 */
+    }
+  };
+  const clearDraft = () => {
+    if (!draftStore) return;
+    try {
+      localStorage.removeItem(draftStore);
+    } catch {
+      /* 同上 */
+    }
+  };
+
+  // 换场景时先把草稿取回来；同一个场景重复渲染不覆盖用户正在敲的字
+  useEffect(() => {
+    if (!draftStore || restoredFor.current === draftStore) return;
+    restoredFor.current = draftStore;
+    try {
+      setText(localStorage.getItem(draftStore) ?? '');
+    } catch {
+      setText('');
+    }
+  }, [draftStore]);
 
   useEffect(() => {
     if (!props.seed) return;
     setText(props.seed);
+    saveDraft(props.seed);
     props.onSeedUsed?.();
     requestAnimationFrame(() => ref.current?.focus());
   }, [props.seed, props]);
@@ -693,6 +730,7 @@ export function Composer(props: {
     if (!v || props.busy) return;
     props.onSubmit(v);
     setText('');
+    clearDraft();
     requestAnimationFrame(() => ref.current?.focus());
   };
 
@@ -703,7 +741,10 @@ export function Composer(props: {
           ref={ref}
           value={text}
           placeholder={props.placeholder}
-          onChange={(e) => setText(e.target.value)}
+          onChange={(e) => {
+            setText(e.target.value);
+            saveDraft(e.target.value);
+          }}
           onKeyDown={(e) => {
             if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
               e.preventDefault();

@@ -33,10 +33,53 @@ export function PromptDialog(props: {
   spec: PromptSpec;
   onCancel: () => void;
   onConfirm: (value: string) => void;
+  /**
+   * 给"改正文"这类长文本弹窗用：输入实时存到 localStorage。
+   * 程序被关掉、崩溃，重新打开这段时会把没收尾的修改填回去。
+   */
+  draftKey?: string;
 }) {
   const { spec } = props;
-  const [value, setValue] = useState(spec.value ?? '');
+  const draftStore = props.draftKey ?? '';
+  const [value, setValue] = useState(() => {
+    if (draftStore) {
+      try {
+        const saved = localStorage.getItem(draftStore);
+        if (saved !== null) return saved;
+      } catch {
+        /* 读不到就当没有草稿 */
+      }
+    }
+    return spec.value ?? '';
+  });
   const inputRef = useRef<HTMLInputElement | HTMLTextAreaElement | null>(null);
+
+  const saveDraft = (v: string) => {
+    if (!draftStore) return;
+    try {
+      if (v) localStorage.setItem(draftStore, v);
+      else localStorage.removeItem(draftStore);
+    } catch {
+      /* 存不下也不影响编辑 */
+    }
+  };
+  const dropDraft = () => {
+    if (!draftStore) return;
+    try {
+      localStorage.removeItem(draftStore);
+    } catch {
+      /* 同上 */
+    }
+  };
+  /** 取消、确认都要把草稿清掉：留着它下次会冒出来，反而像 bug */
+  const cancel = () => {
+    dropDraft();
+    props.onCancel();
+  };
+  const confirm = (v: string) => {
+    dropDraft();
+    props.onConfirm(v);
+  };
 
   /**
    * 口令也 trim：前后多出来的空格是手滑，不是密码的一部分。
@@ -57,11 +100,11 @@ export function PromptDialog(props: {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.preventDefault();
-        props.onCancel();
+        cancel();
       }
       if (e.key === 'Enter' && !spec.multiline && !e.shiftKey) {
         e.preventDefault();
-        if (!blocked) props.onConfirm(eff);
+        if (!blocked) confirm(eff);
       }
     };
     window.addEventListener('keydown', onKey);
@@ -69,7 +112,7 @@ export function PromptDialog(props: {
   }, [blocked, eff, spec.multiline, props]);
 
   return (
-    <div className="mask" onMouseDown={(e) => e.target === e.currentTarget && props.onCancel()}>
+    <div className="mask" onMouseDown={(e) => e.target === e.currentTarget && cancel()}>
       <div className="dialog" role="dialog" aria-modal="true">
         <div className="dialog-title">{spec.title}</div>
         {spec.label && <div className="dialog-label">{spec.label}</div>}
@@ -81,7 +124,10 @@ export function PromptDialog(props: {
             className="dialog-area"
             value={value}
             placeholder={spec.placeholder}
-            onChange={(e) => setValue(e.target.value)}
+            onChange={(e) => {
+              setValue(e.target.value);
+              saveDraft(e.target.value);
+            }}
           />
         ) : (
           <input
@@ -93,16 +139,19 @@ export function PromptDialog(props: {
             autoComplete="off"
             value={value}
             placeholder={spec.placeholder}
-            onChange={(e) => setValue(e.target.value)}
+            onChange={(e) => {
+              setValue(e.target.value);
+              saveDraft(e.target.value);
+            }}
           />
         )}
         {spec.error && <div className="dialog-error">{spec.error}</div>}
         {spec.hint && <div className="dialog-hint">{spec.hint}</div>}
         <div className="dialog-actions">
-          <button className="ghost" onClick={props.onCancel}>
+          <button className="ghost" onClick={cancel}>
             取消
           </button>
-          <button className="primary" disabled={blocked} onClick={() => props.onConfirm(eff)}>
+          <button className="primary" disabled={blocked} onClick={() => confirm(eff)}>
             {spec.busy ? '处理中…' : (spec.confirmText ?? '确定')}
           </button>
         </div>

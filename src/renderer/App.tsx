@@ -2326,6 +2326,8 @@ export function App() {
           onStreamMode={changeStream}
           seed={seed}
           onSeedUsed={() => setSeed('')}
+          /* 草稿按场存：程序被关掉，没发出去的输入下次打开还在 */
+          draftKey={sceneId}
           onSubmit={(t) => void submitBrief(t)}
           onGenerate={() => pendingTurnId && void run(pendingTurnId)}
           placeholder={
@@ -2339,6 +2341,14 @@ export function App() {
       {dialog && (
         <PromptDialog
           spec={dialog.spec}
+          /* 改正文 / 局部替换：长文本，输入实时存草稿，关掉程序也不丢 */
+          draftKey={
+            dialog.kind === 'edit'
+              ? `inkdesk.edit.${dialog.blockId}`
+              : dialog.kind === 'splice'
+                ? `inkdesk.splice.${dialog.blockId}.${dialog.start}-${dialog.end}`
+                : undefined
+          }
           onCancel={() => setDialog(null)}
           onConfirm={(v) => {
             if (dialog.kind === 'new') void createProject(v);
