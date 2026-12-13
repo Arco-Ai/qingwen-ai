@@ -684,6 +684,8 @@ export function Composer(props: {
   draftKey?: string | null;
 }) {
   const [text, setText] = useState('');
+  /** 展开输入栏：长概要/长段落一屏看全，不用在一个小框里滚 */
+  const [expanded, setExpanded] = useState(false);
   const ref = useRef<HTMLTextAreaElement>(null);
   const draftStore = props.draftKey ? `inkdesk.composer.${props.draftKey}` : '';
   const restoredFor = useRef<string | null>(null);
@@ -735,23 +737,35 @@ export function Composer(props: {
   };
 
   return (
-    <div className="composer">
+    <div className={`composer ${expanded ? 'expanded' : ''}`}>
       <div className="row">
-        <textarea
-          ref={ref}
-          value={text}
-          placeholder={props.placeholder}
-          onChange={(e) => {
-            setText(e.target.value);
-            saveDraft(e.target.value);
-          }}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
-              e.preventDefault();
-              submit();
-            }
-          }}
-        />
+        <div className="composer-input">
+          <textarea
+            ref={ref}
+            value={text}
+            placeholder={props.placeholder}
+            onChange={(e) => {
+              setText(e.target.value);
+              saveDraft(e.target.value);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+                e.preventDefault();
+                submit();
+              }
+            }}
+          />
+          <button
+            className="composer-expand"
+            onClick={() => {
+              setExpanded((v) => !v);
+              requestAnimationFrame(() => ref.current?.focus());
+            }}
+            title={expanded ? '收起输入框' : '展开输入框，一屏多看到几行'}
+          >
+            {expanded ? '收起' : '展开'}
+          </button>
+        </div>
         {props.pendingBeats !== null ? (
           <button className="primary" onClick={props.onGenerate} disabled={props.busy}>
             {props.busy ? '写作中…' : `开始写（${props.pendingBeats} 条要点）`}

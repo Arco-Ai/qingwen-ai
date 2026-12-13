@@ -6657,3 +6657,45 @@ body.has-bg.bg-dark .seam {
     max-width: 640px;
   }
 }
+
+
+/* =====================================================================
+ * 底部输入：展开 / 收起
+ *
+ * 平时留 56px：输入框是"写一句概要"的地方，不该一直占掉半屏。
+ * 但长概要、长段落挤在一个小框里只能滚着看，所以给右上角一个开关，
+ * 展开到 260px（最高半屏）——想看清楚的时候看得全，写完收回去继续读稿。
+ * ===================================================================== */
+
+.composer-input {
+  position: relative;
+  flex: 1;
+  display: flex;
+  min-width: 0;
+}
+.composer .composer-input textarea {
+  flex: 1;
+  /* 右上角要给展开按钮让位，不然字会压在按钮底下 */
+  padding-right: 74px;
+  transition: min-height 0.18s ease, max-height 0.18s ease;
+}
+.composer-expand {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  padding: 2px 9px;
+  font-size: 11px;
+  line-height: 1.6;
+  border: var(--edge) solid var(--frame);
+  border-radius: 6px;
+  background: var(--paper);
+  color: var(--ink-2);
+  box-shadow: none;
+}
+.composer-expand:hover:not(:disabled) {
+  background: var(--paper-2);
+}
+.composer.expanded .composer-input textarea {
+  min-height: 260px;
+  max-height: 48vh;
+}
