@@ -4,7 +4,13 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { deflateRawSync } from 'node:zlib';
 import { startApp, type App } from '../src/server/app.js';
-import { parseDocx, parseTxt, parseImported, docxXmlToText } from '../src/server/services/docparse.js';
+import {
+  DEFAULT_PARSE_LIMITS,
+  docxXmlToText,
+  parseDocx,
+  parseImported,
+  parseTxt,
+} from '../src/server/services/docparse.js';
 import { crc32 } from '../src/core/export/zip.js';
 
 /**
@@ -79,6 +85,30 @@ describe('docx 文本提取', () => {
 
   it('不是 docx 的 zip 报错，不返回空串', () => {
     expect(() => parseDocx(makeDocx([]).subarray(0, 4))).toThrow();
+  });
+});
+
+describe('解压与文本上限（zip bomb）', () => {
+  it('压缩炸弹：解压输出超过上限就拒绝，不真的分配那几百 MB', () => {
+    // 30 万字的 XML 压完只有几百字节——几百 KB 的 docx 能解出几百 MB，就是这么来的
+    const bomb = makeDocx(['A'.repeat(300_000)]);
+    expect(() => parseDocx(bomb, { maxXmlBytes: 4096, maxChars: 10_000_000 })).toThrow(/压缩炸弹/);
+  });
+
+  it('正文超过字数上限也拒绝（解压本身没过线，但落库会太大）', () => {
+    const docx = makeDocx(['A'.repeat(5000)]);
+    expect(() => parseDocx(docx, { maxXmlBytes: 1024 * 1024, maxChars: 1000 })).toThrow(/上限 1,000 字/);
+  });
+
+  it('txt 走同一个字数上限', () => {
+    expect(() =>
+      parseTxt(Buffer.from('x'.repeat(2000)), { maxXmlBytes: 1024, maxChars: 1000 }),
+    ).toThrow(/上限 1,000 字/);
+  });
+
+  it('默认上限是 64 MB / 400 万字', () => {
+    expect(DEFAULT_PARSE_LIMITS.maxXmlBytes).toBe(64 * 1024 * 1024);
+    expect(DEFAULT_PARSE_LIMITS.maxChars).toBe(4_000_000);
   });
 });
 
@@ -168,6 +198,20 @@ describe('导入资料接进 pipeline', () => {
 
     const one = await j(`/api/references/${imported.body.doc.id}`, { headers: auth() });
     expect(one.body.doc.text).toContain('故事大纲');
+  });
+
+  it('超大文档从接口进来是 400，也不会落库', async () => {
+    // 410 万字，超过 400 万字的默认上限；压缩后只有几 KB，网关那一层拦不住，得靠解析层
+    const b64 = makeDocx(['A'.repeat(4_100_000)]).toString('base64');
+    const r = await j(`/api/projects/${projectId}/references`, {
+      method: 'POST',
+      headers: auth(),
+      body: JSON.stringify({ name: 'huge.docx', kind: 'outline', b64 }),
+    });
+    expect(r.status).toBe(400);
+    expect(String(r.body.error)).toMatch(/上限 4,000,000 字/);
+    const list = await j(`/api/projects/${projectId}/references`, { headers: auth() });
+    expect((list.body.docs as { name: string }[]).some((d) => d.name === 'huge.docx')).toBe(false);
   });
 
   it('资料进入了 pipeline 的参考资料段', async () => {
