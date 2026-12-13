@@ -1,0 +1,110 @@
+# 墨台 InkDesk · 隔离版
+
+[墨台 InkDesk](https://github.com/Arco-Ai/InkDesk) 的一个分支：在上游基础上加了四个功能，附一个文风 MOD 与三段范例。
+
+**不含任何稿件、设定、API 密钥或本地数据库** —— 克隆下来就是一个干净的客户端，第一次启动会新建空库。
+
+---
+
+## 与上游的关系
+
+fork 自 `Arco-Ai/InkDesk`，基线提交 `cdb9c85`（注入正文加「编辑这段」）。
+
+四项功能全是**新增**，没有改动原有行为；原有测试（558 个）全部通过。
+
+## 这一版加了什么
+
+### 1. 全局 MOD 库
+
+原来 MOD 是随书存的，写第二本书要从头配一遍。现在多了一个跨书的全局库：
+
+- `mods` 表里用保留的 `projectId = '__global__'` 存全局条目，并建一行隐藏的宿主项目满足外键（迁移 v11）
+- 书架、回收站、`listProjects` 三处查询都过滤掉这行，它不会出现在界面上
+- MOD 页签顶部多一块「全局库」，每条一个「加入本书」，右上角「全部加入」
+- 加入是**复制**，不是引用：改本书那份不影响全局库，反之亦然（按名字去重）
+
+新增路由：`GET/POST/DELETE /api/global/mods*`、`POST /api/projects/:id/mods/from-global`
+
+涉及文件：`server/app.ts`、`server/db/schema.ts`、`server/db/repo.ts`、`renderer/mods.tsx`、`renderer/App.tsx`
+
+### 2. 正文里的折叠卡片
+
+状态卡、记忆表这类内容有几屏长，摊在正文里会把故事切两半。现在正文渲染时会识别三种写法，折叠成一行标题（点开才展开）：
+
+```
+<details><summary>标题</summary>内容</details>    外部平台的原生格式，可以直接粘
+:::card 标题 … :::                              纯文本简写
+◆ 字段：值  连续几行                             字段式，合成一张「信息区」卡
+◆ 标题 + 后续几行                               标题式，单独一张卡
+```
+
+卡片按标题关键词上色加图标（选项蓝、状态粉、记忆绿、信息金），用原生 `<details>` 实现，没有引入 markdown 库。
+
+涉及文件：`renderer/ui.tsx`（`parseProse` / `foldDiamondBlocks` / `ProseCard`）、`renderer/styles.css`
+
+### 3. 模型拒绝检测
+
+模型有时不写正文，而是回一段「I cannot fulfill…」或「这个我没法写」。以前这段会被当成正文落库，看起来像写崩了。
+
+现在生成完先扫一遍：文本短（< 1200 字）且开头命中拒绝句式时，判为拒绝，**不落库**，改为推一个 `refusal` 事件，界面提示换 provider 或改概要。
+
+```
+I cannot / can't / won't fulfill|assist|provide|generate|write…
+as an AI / as a language model
+violates safety|usage|content policy
+抱歉，我无法… / 无法提供|生成|创作…内容
+没法写|不做这个 / 能换的方向
+```
+
+长文里的「抱歉」是角色台词，不会误判（有字数门槛）。
+
+涉及文件：`server/services/generate.ts`（`detectRefusal`）、`shared/events.ts`、`renderer/App.tsx`
+
+### 4. 基底提示词可整段替换
+
+原来系统提示的 `base` 段是写死的五行（"你在写一部长篇小说正文…"）。现在设置里多了一项「基底提示词」，按书生效：
+
+- 留空 → 用默认那五行
+- 填了 → **整段替换** `base`，接管 system 段的结构
+- 支持 `{{pov}}` 变量
+
+用来换掉宿主约束、调整生成纪律，而不用改代码。
+
+涉及文件：`shared/settings.ts`（`writing.base`）、`shared/types.ts`（`PipelineContext.baseOverride`）、`core/pipeline/compose.ts`、`server/services/context.ts`
+
+---
+
+## 附带的示例
+
+```
+mods/日式轻小说文风.inkdesk-mod.json     一个纯文风模块（约 420 token）
+examples/                               三段用它单独生成的结果
+```
+
+文风模块只影响「怎么写」，不涉及题材或尺度，可直接导入墨台试用。
+
+## 跑起来
+
+```bash
+npm install
+npm run dev        # 引擎 5300 + 前端 5301
+npm run build      # 构建渲染层与主进程
+npm run dist       # 打包 portable exe（复用本地 electron，不联网下载）
+npm test           # 558 个测试
+```
+
+数据目录默认在用户目录下，可用环境变量 `INKDESK_DATA` 指定。第一次启动会建库。
+
+## 不包含什么
+
+| 排除 | 原因 |
+| --- | --- |
+| 任何稿件、章节、设定、记忆 | 个人创作内容 |
+| SQLite 数据库 | 含上述内容 |
+| API 密钥 / `secrets.json` | 凭据 |
+| `node_modules` / `dist` / `release` | 构建产物，`npm install` 可重建 |
+| `.verify` / `.tmp` / `preview` | 开发临时目录 |
+
+## 许可
+
+沿用上游：作者尚未选定许可（见 `README-upstream.md` 末尾）。
