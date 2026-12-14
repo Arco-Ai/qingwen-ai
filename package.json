@@ -1,6 +1,6 @@
 {
   "name": "qingwen-ai",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "private": true,
   "description": "轻文AI — 本地优先的长篇小说写作客户端",
   "type": "module",
