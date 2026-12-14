@@ -372,6 +372,14 @@ export const FINISH_SQL = `
 ALTER TABLE turns ADD COLUMN finishReason TEXT;
 `;
 
+/**
+ * 世界书条目的来源：手写还是自动记入。
+ * 自动记入的条目在界面上要能认出来（改/删都在同一个列表里，但得知道哪条是模型写的）。
+ */
+export const LORE_SOURCE_SQL = `
+ALTER TABLE lore_entries ADD COLUMN source TEXT;
+`;
+
 export const MIGRATIONS: Migration[] = [
   { version: 1, name: 'init', sql: INIT_SQL },
   { version: 2, name: 'shelf', sql: SHELF_SQL },
@@ -385,6 +393,7 @@ export const MIGRATIONS: Migration[] = [
   { version: 10, name: 'references', sql: REFERENCES_SQL },
   { version: 11, name: 'global-mods', sql: GLOBAL_MOD_HOST_SQL },
   { version: 12, name: 'finish-reason', sql: FINISH_SQL },
+  { version: 13, name: 'lore-source', sql: LORE_SOURCE_SQL },
 ];
 
 /** 当前 schema 版本：作品行里也会存一份，用来判断"这部作品是哪一版建的" */

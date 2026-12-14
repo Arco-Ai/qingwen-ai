@@ -267,6 +267,14 @@ export const SETTINGS_SPEC: readonly SettingSpec[] = [
     hint: '背景图有多显眼。字看不清就调低',
   },
   {
+    key: 'worldbook.auto',
+    label: '自动记入世界书',
+    group: 'memory',
+    kind: 'boolean',
+    default: false,
+    hint: '每轮写完后让模型从正文里提炼 1–3 条设定记进世界书（按关键词注入）；会多一次调用，关着不影响写作',
+  },
+  {
     key: 'data.autoBackup',
     label: '退出时自动快照',
     group: 'data',

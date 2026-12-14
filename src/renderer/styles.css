@@ -6975,3 +6975,12 @@ body.has-bg.bg-dark .seam {
   height: 36vh;
   max-height: 44vh;
 }
+
+.codex-auto {
+  font-size: 10px;
+  color: var(--accent);
+  border: 1px solid currentColor;
+  border-radius: 3px;
+  padding: 0 3px;
+  line-height: 1.5;
+}

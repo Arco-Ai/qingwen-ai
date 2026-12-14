@@ -129,7 +129,7 @@ export function LeftRail(props: {
   onInjectReference: (id: string) => void;
   /** 打开「生成大纲」：一句思路让 AI 扩成分章大纲 */
   onOutline: () => void;
-  /** 打开设定集：上传 / 手写设定文档，管理设定条目 */
+  /** 打开世界书：上传 / 手写设定文档，管理世界书条目 */
   onCodex: () => void;
 }) {
   const { tree, currentSceneId } = props;
@@ -174,8 +174,8 @@ export function LeftRail(props: {
         <button className="ghost rail-action" onClick={props.onOutline} title="写一句思路，让 AI 扩成分章大纲">
           ＋ 大纲
         </button>
-        <button className="ghost rail-action" onClick={props.onCodex} title="上传或手写设定文档，管理设定条目">
-          设定集
+        <button className="ghost rail-action" onClick={props.onCodex} title="上传或手写设定文档，管理世界书条目">
+          世界书
         </button>
       </div>
       {props.references.map((r) => (
@@ -964,7 +964,7 @@ export function RightPanel(props: {
           要点
         </button>
         <button className={props.tab === 'lore' ? 'on' : ''} onClick={() => props.onTab('lore')}>
-          设定
+          世界书
           {hitCount > 0 && <span className="tab-badge">{hitCount}</span>}
         </button>
         <button className={props.tab === 'memory' ? 'on' : ''} onClick={() => props.onTab('memory')} title="角色状态 · 线索 · 摘要">

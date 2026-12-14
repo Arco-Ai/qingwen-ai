@@ -1045,6 +1045,7 @@ export function loadExportProject(db: Db, projectId: string): ExportProject | un
 interface LoreRow {
   id: string;
   projectId: string;
+  source: string | null;
   kind: string;
   title: string;
   keys: string;
@@ -1068,6 +1069,7 @@ function parseKeys(raw: string): string[] {
 const toLore = (r: LoreRow): LoreEntry => ({
   id: r.id,
   projectId: r.projectId,
+  source: r.source === 'auto' ? 'auto' : 'manual',
   // 库里可能留着旧版本写进去的值；认不出来就退回默认，别让整个列表炸掉
   kind: isLoreKind(r.kind) ? r.kind : 'setting',
   title: r.title,
@@ -1114,14 +1116,16 @@ export interface LoreInput {
   body?: string;
   priority?: number;
   enabled?: boolean;
+  /** 手写还是自动记入；自动记入的只在服务端内部创建 */
+  source?: 'manual' | 'auto';
 }
 
 export function createLore(db: Db, projectId: string, input: LoreInput): LoreEntry {
   const now = n();
   const id = uid();
   db.run(
-    `INSERT INTO lore_entries (id, projectId, kind, title, keys, trigger, body, priority, enabled, createdAt, updatedAt)
-     VALUES (?,?,?,?,?,?,?,?,?,?,?)`,
+    `INSERT INTO lore_entries (id, projectId, kind, title, keys, trigger, body, priority, enabled, source, createdAt, updatedAt)
+     VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`,
     id,
     projectId,
     input.kind ?? 'setting',
@@ -1131,6 +1135,7 @@ export function createLore(db: Db, projectId: string, input: LoreInput): LoreEnt
     input.body ?? '',
     Math.round(input.priority ?? 0),
     input.enabled === false ? 0 : 1,
+    input.source === 'auto' ? 'auto' : 'manual',
     now,
     now,
   );

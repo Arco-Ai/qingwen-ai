@@ -967,11 +967,17 @@ export function SettingsDialog(props: {
             )}
 
             {settings && sec === 'memory' && (
-              <div className="set-block">
-                <div className="set-block-title">上下文里的记忆</div>
-                {field('memory.injectCount')}
-                {field('memory.digestChars')}
-              </div>
+              <>
+                <div className="set-block">
+                  <div className="set-block-title">上下文里的记忆</div>
+                  {field('memory.injectCount')}
+                  {field('memory.digestChars')}
+                </div>
+                <div className="set-block">
+                  <div className="set-block-title">世界书</div>
+                  {field('worldbook.auto')}
+                </div>
+              </>
             )}
 
             {settings && sec === 'page' && (

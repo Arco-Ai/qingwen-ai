@@ -71,6 +71,7 @@ export function OutlineDialog(props: {
     <div className="mask" onMouseDown={(e) => e.target === e.currentTarget && !busy && !saving && props.onClose()}>
       <div className="dialog outline-view" role="dialog" aria-modal="true">
         <div className="dialog-title">生成大纲</div>
+        <div className="dialog-hint">可选的辅助功能：不建大纲也能直接写正文。</div>
         <label className="dir-field">
           <span>一句思路</span>
           <textarea

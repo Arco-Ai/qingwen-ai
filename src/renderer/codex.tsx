@@ -4,7 +4,7 @@ import { LORE_KIND_LABEL, LORE_TRIGGER_LABEL, type LoreEntry } from '../shared/l
 import { docName } from './encode.js';
 
 /**
- * 设定集：两块东西放在一起。
+ * 世界书：两块东西放在一起。
  *
  *   文档：世界观、年表、人物小传这类长文，上传 docx / txt / md 或直接手写；
  *         它们和资料一样，生成正文时会被整份注入（每份最多 8000 字）。
@@ -75,14 +75,14 @@ export function CodexDialog(props: {
   return (
     <div className="mask" onMouseDown={(e) => e.target === e.currentTarget && !busy && props.onClose()}>
       <div className="dialog codex-view" role="dialog" aria-modal="true">
-        <div className="dialog-title">设定集</div>
+        <div className="dialog-title">世界书</div>
 
         <div className="codex-tabs">
           <button className={tab === 'docs' ? 'on' : ''} onClick={() => setTab('docs')}>
-            设定文档 <span className="codex-count">{props.docs.length}</span>
+            文档 <span className="codex-count">{props.docs.length}</span>
           </button>
           <button className={tab === 'entries' ? 'on' : ''} onClick={() => setTab('entries')}>
-            设定条目 <span className="codex-count">{props.lore.length}</span>
+            条目 <span className="codex-count">{props.lore.length}</span>
           </button>
           <div className="spacer" />
           {tab === 'docs' ? (
@@ -119,7 +119,7 @@ export function CodexDialog(props: {
           <div className="codex-list">
             {props.docs.length === 0 && (
               <div className="codex-empty">
-                还没有设定文档。上传一份世界观 / 年表 / 人物小传，或者手写一份——它们会和资料一起进入上下文。
+                还没有设定文档。上传一份世界观 / 年表 / 人物小传，或者手写一份——它们会和资料一起进入上下文。这一块是可选的。
               </div>
             )}
             {props.docs.map((d) => (
@@ -150,6 +150,7 @@ export function CodexDialog(props: {
                   <span className="codex-name">
                     <span className="codex-kind">{LORE_KIND_LABEL[e.kind] ?? e.kind}</span>
                     {e.title}
+                    {e.source === 'auto' && <span className="codex-auto">自动</span>}
                     {!e.enabled && <span className="codex-off">关</span>}
                   </span>
                   <span className="codex-meta">
@@ -163,7 +164,8 @@ export function CodexDialog(props: {
         )}
 
         <div className="dialog-hint">
-          文档会整份进入生成上下文（每份最多 8000 字）；条目按关键词命中。两边都在右栏「设定」里能看到命中情况。
+          世界书是可选的：不建也能正常写。文档整份进入上下文（每份最多 8000 字）；条目按关键词命中。
+          在「设置 → 记忆 → 自动记入世界书」打开后，每轮写完会多出标记「自动」的条目，可以直接改或删。
         </div>
 
         <div className="dialog-actions">

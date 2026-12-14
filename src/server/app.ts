@@ -13,6 +13,7 @@ import { buildEpub } from '../core/export/epub.js';
 import { buildContext } from './services/context.js';
 import { parseImported } from './services/docparse.js';
 import { deriveBeats, generateBubble } from './services/generate.js';
+import { extractWorldbook } from './services/worldbook.js';
 import { ConfigError, ProviderRegistry, type SecretCodec } from './services/provider-registry.js';
 import { GuardError, assertBodyType, assertLocalRequest, isExempt, pathIds } from './guard.js';
 import { isLoreKind, isLoreTrigger, splitKeys } from '../shared/lore.js';
@@ -2067,6 +2068,40 @@ export function startApp(opts: AppOptions): Promise<App> {
     } catch (e) {
       res.write(`data: ${JSON.stringify({ t: 'error', stage: 'server', message: (e as Error).message, retryable: false })}\n\n`);
     }
+
+    /**
+     * 自动世界书（设置里按书开关，默认关）：
+     * 这一轮写完再提炼，1–3 条按关键词注入的设定。失败就静默——世界书没记住，
+     * 不该把已经写好的正文也拖下水。
+     */
+    if (!now.demo && resolvedFor(projectId).values['worldbook.auto'] === true) {
+      const prose = repo
+        .listBlocks(db, turn.sceneId)
+        .filter((x) => x.turnId === turn.id && x.kind === 'prose' && !x.retracted)
+        .map((x) => x.text)
+        .join('\n')
+        .trim();
+      if (prose) {
+        try {
+          const existing = repo.listLore(db, projectId);
+          const { drafts, usage } = await extractWorldbook({
+            text: prose.slice(0, 6000),
+            existingTitles: existing.map((l) => l.title),
+            baseUrl: now.baseUrl,
+            apiKey: now.apiKey,
+            model: now.model,
+            signal: ctrl.signal,
+          });
+          for (const d of drafts) {
+            repo.createLore(db, projectId, { ...d, trigger: 'key', priority: 10, enabled: true, source: 'auto' });
+          }
+          if (drafts.length) noteUsage('worldbook', now.model, usage, turn.id);
+        } catch {
+          /* 静默：提示词、JSON、网络任何一种失败都不影响正文 */
+        }
+      }
+    }
+
     res.write('data: [DONE]\n\n');
     res.end();
   });

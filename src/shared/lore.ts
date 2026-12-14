@@ -15,6 +15,8 @@ export type LoreKind = 'setting' | 'character' | 'place' | 'item' | 'rule';
 export type LoreTrigger = 'always' | 'key' | 'auto';
 
 export interface LoreEntry {
+  /** 手写 / 自动记入（每轮写完后由模型提炼，可在世界书里改或删） */
+  source?: 'manual' | 'auto';
   id: string;
   projectId: string;
   kind: LoreKind;
