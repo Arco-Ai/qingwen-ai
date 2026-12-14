@@ -6984,3 +6984,334 @@ body.has-bg.bg-dark .seam {
   padding: 0 3px;
   line-height: 1.5;
 }
+
+/* =====================================================================
+ * 层次与配色：左栏资料区 / 设置左导航 / 开关
+ *
+ * 这三处原来是一片灰字加几个白盒子，谁重谁轻看不出来。规则还是那套：
+ * 白格 + 黑沟槽 + 硬阴影，专色只给「当前」和「能点的东西」。
+ * ===================================================================== */
+
+/* ---------- 左栏小标题：压一条黑线，资料份数挂在标题上 ---------- */
+
+.rail h3 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 16px 2px 8px;
+  font-family: var(--display);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.2em;
+  color: var(--ink);
+}
+.rail h3::after {
+  content: '';
+  flex: 1;
+  height: 2px;
+  background: var(--frame);
+}
+.rail-count {
+  flex: none;
+  min-width: 16px;
+  padding: 0 4px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0;
+  line-height: 15px;
+  text-align: center;
+  color: #ffffff;
+  background: var(--frame);
+  border-radius: 3px;
+}
+
+/* ---------- 资料区入口：两格并成一格白格，中间一道黑沟 ---------- */
+
+.rail-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0;
+  margin: 0 0 10px;
+  border: var(--edge) solid var(--frame);
+  border-radius: 6px;
+  background: #ffffff;
+  box-shadow: 2px 2px 0 var(--frame);
+  overflow: hidden;
+}
+.rail-actions .rail-action {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  margin: 0;
+  padding: 7px 4px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  font-family: var(--display);
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--ink);
+}
+.rail-actions .rail-action + .rail-action {
+  border-left: var(--edge) solid var(--frame);
+}
+.rail-actions .rail-action:hover:not(:disabled) {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.rail-actions .rail-action:active:not(:disabled) {
+  transform: none;
+  box-shadow: none;
+  background: var(--accent);
+  color: #ffffff;
+}
+
+/* ---------- 资料行：一张张小卡片，角标按种类换色 ---------- */
+
+.rail .ref-item {
+  position: relative;
+  gap: 6px;
+  margin-bottom: 4px;
+  padding: 6px 7px;
+  background: #ffffff;
+  border: 1px solid var(--frame);
+  border-radius: 5px;
+}
+.rail .ref-item:hover {
+  background: #ffffff;
+  border-color: var(--frame);
+  border-radius: 5px;
+  box-shadow: 2px 2px 0 var(--frame);
+}
+.rail .ref-kind {
+  flex: none;
+  margin: 0;
+  padding: 0 4px;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 16px;
+  color: #ffffff;
+  background: var(--accent);
+  border-radius: 3px;
+  vertical-align: 0;
+}
+/* 大纲吃专色；设定是黑块；前文和普通资料退到后面，一眼能分出轻重 */
+.rail .ref-item[data-kind='setting'] .ref-kind {
+  background: var(--frame);
+}
+.rail .ref-item[data-kind='previous'] .ref-kind {
+  background: var(--warn);
+}
+.rail .ref-item[data-kind='reference'] .ref-kind {
+  background: var(--ink-3);
+}
+.rail .ref-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 12.5px;
+  color: var(--ink);
+}
+.rail .ref-count {
+  flex: none;
+  font-size: 10.5px;
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+/* 操作平时不占位，悬停时盖在字数上：平时一行只读，鼠标上去才露出「注入 / 删除」 */
+.rail .ref-tools {
+  position: absolute;
+  top: 1px;
+  right: 1px;
+  bottom: 1px;
+  display: none;
+  align-items: center;
+  gap: 2px;
+  padding: 0 3px 0 10px;
+  background: #ffffff;
+  border-radius: 0 4px 4px 0;
+}
+.rail .ref-item:hover .ref-tools {
+  display: flex;
+}
+.rail .ref-inject,
+.rail .ref-del {
+  margin: 0;
+  padding: 1px 5px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  box-shadow: none;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 18px;
+  opacity: 1;
+}
+.rail .ref-inject {
+  color: var(--accent);
+}
+.rail .ref-inject:hover:not(:disabled) {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.rail .ref-del {
+  color: var(--ink-3);
+}
+.rail .ref-del:hover:not(:disabled) {
+  background: var(--frame);
+  color: #ffffff;
+}
+/* 导入是列表末尾的「空位」：虚线框，悬停才变实 */
+.rail .ref-import {
+  justify-content: center;
+  margin-top: 6px;
+  padding: 6px 8px;
+  border: 1px dashed var(--frame);
+  border-radius: 5px;
+  background: transparent;
+  font-size: 12.5px;
+  color: var(--ink-2);
+}
+.rail .ref-import:hover {
+  background: #ffffff;
+  border-style: solid;
+  color: var(--accent);
+}
+
+/* ---------- 开关：黑框轨道 + 硬阴影，状态文字做成小标签 ---------- */
+
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 2px 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink-2);
+}
+.toggle:hover:not(:disabled),
+.toggle:active:not(:disabled) {
+  background: transparent;
+  box-shadow: none;
+}
+.toggle:active:not(:disabled) {
+  transform: none;
+}
+.toggle .knob {
+  position: relative;
+  width: 40px;
+  height: 22px;
+  border: var(--edge) solid var(--frame);
+  border-radius: 999px;
+  background: #ffffff;
+  box-shadow: 2px 2px 0 var(--frame);
+  transition: background 0.15s, transform 0.08s, box-shadow 0.08s;
+}
+.toggle .knob::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--ink-3);
+  transition: transform 0.15s, background 0.15s;
+}
+.toggle.on .knob {
+  background: var(--accent);
+}
+.toggle.on .knob::after {
+  transform: translateX(18px);
+  background: #ffffff;
+}
+.toggle:active:not(:disabled) .knob {
+  transform: translate(1px, 1px);
+  box-shadow: 1px 1px 0 var(--frame);
+}
+.toggle > span:last-child {
+  padding: 0 7px;
+  line-height: 19px;
+  border: 1px solid var(--frame);
+  border-radius: 4px;
+  background: #ffffff;
+  color: var(--ink-2);
+}
+.toggle.on > span:last-child {
+  background: var(--accent);
+  color: #ffffff;
+}
+
+/* ---------- 设置左导航：只有选中项是「块」，其余融进底色 ---------- */
+
+.set-side {
+  gap: 3px;
+  background: var(--paper-2);
+  border-right: var(--edge) solid var(--frame);
+}
+.set-side-title {
+  margin-bottom: 8px;
+  padding: 0 6px 10px;
+  border-bottom: var(--edge) solid var(--frame);
+  font-family: var(--display);
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  color: var(--ink);
+}
+/* 六个白盒子排下来像一摞按钮，层次全平了：未选中的不描边、不上底 */
+.set-nav {
+  padding: 7px 8px;
+  border: var(--edge) solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--ink-2);
+}
+.set-nav:hover:not(:disabled) {
+  background: #ffffff;
+  border-color: var(--frame);
+  color: var(--ink);
+}
+/*
+ * 选中项必须是黑块，而且要压过悬停。
+ * 全局 `button:hover:not(:disabled)` 的权重比 `.set-nav.on` 高一档，
+ * 以前鼠标停在选中项上，底色会被它换成浅灰——白字落在浅底上，字就"没了"，
+ * 只剩一个红图标（用户截图里那个只有图标的「记忆」就是它）。
+ */
+.set-nav.on,
+.set-nav.on:hover:not(:disabled) {
+  background: var(--frame);
+  border-color: var(--frame);
+  color: #ffffff;
+  box-shadow: 2px 2px 0 var(--accent);
+}
+.set-nav.on .set-nav-label {
+  color: #ffffff;
+  font-weight: 700;
+}
+.set-nav.on .set-nav-icon {
+  color: var(--accent);
+}
+/* 分组线：接模型 / 怎么写 / 这台机器 */
+.set-nav.gap {
+  position: relative;
+  margin-top: 11px;
+}
+.set-nav.gap::before {
+  content: '';
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  top: -7px;
+  height: 1px;
+  background: var(--line);
+}

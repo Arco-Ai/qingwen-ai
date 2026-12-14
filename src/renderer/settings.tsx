@@ -38,6 +38,13 @@ const SECTIONS: { key: SectionKey; label: string; note: string }[] = [
   { key: 'data', label: '数据', note: '存储位置与备份' },
 ];
 
+/**
+ * 左栏在这几项前面画一条细线，分成三组：
+ * 接哪家的模型 / 怎么写（生成·写作·记忆）/ 这台机器上的事（界面·数据）。
+ * 六项平铺时每项都像按钮，线一画才看得出谁跟谁是一伙的。
+ */
+const NAV_GAP_BEFORE = new Set<SectionKey>(['generate', 'page']);
+
 /** 16px 线性图标。不引图标库：六条 path 不值得多 200KB 依赖 */
 function NavIcon({ name }: { name: SectionKey }) {
   const common = {
@@ -743,7 +750,7 @@ export function SettingsDialog(props: {
           {SECTIONS.map((s) => (
             <button
               key={s.key}
-              className={`set-nav ${sec === s.key ? 'on' : ''}`}
+              className={`set-nav ${sec === s.key ? 'on' : ''} ${NAV_GAP_BEFORE.has(s.key) ? 'gap' : ''}`}
               onClick={() => setSec(s.key)}
               title={s.note}
             >

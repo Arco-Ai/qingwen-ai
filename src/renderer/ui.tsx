@@ -115,6 +115,20 @@ export function TopBar(props: {
 
 /* ------------------------------- 左栏 ------------------------------- */
 
+/**
+ * 资料行的显示名。
+ *
+ * 角标已经写了「大纲」，名字开头再来一遍就成了「大纲 大纲 · 12-14 夜航」——
+ * 自动生成的大纲默认就叫「大纲 · 日期」，所以这不是个例。显示时把重复的那截去掉，
+ * 原名留着给悬停提示和弹窗标题用。
+ */
+function refDisplayName(name: string, label: string): string {
+  const trimmed = name.trim();
+  const dup = new RegExp(`^${label}\\s*[·・:：\\-—]\\s*`).exec(trimmed);
+  if (!dup) return trimmed;
+  return trimmed.slice(dup[0].length).trim() || trimmed;
+}
+
 export function LeftRail(props: {
   tree: { project: Project; chapters: TreeChapter[] } | null;
   currentSceneId: string | null;
@@ -169,7 +183,12 @@ export function LeftRail(props: {
         </>
       )}
 
-      <h3>资料</h3>
+      <h3>
+        资料
+        <span className="rail-count" title={`${props.references.length} 份资料`}>
+          {props.references.length}
+        </span>
+      </h3>
       <div className="rail-actions">
         <button className="ghost rail-action" onClick={props.onOutline} title="写一句思路，让 AI 扩成分章大纲">
           ＋ 大纲
@@ -179,34 +198,42 @@ export function LeftRail(props: {
         </button>
       </div>
       {props.references.map((r) => (
-        <div key={r.id} className="item ref-item" onClick={() => props.onOpenReference(r.id)} title={r.name}>
-          <span className="ref-name">
-            <span className="ref-kind">{refKindLabel[r.kind]}</span>
-            {r.name}
+        <div
+          key={r.id}
+          className="item ref-item"
+          data-kind={r.kind}
+          onClick={() => props.onOpenReference(r.id)}
+          title={`${r.name}（${r.chars} 字）`}
+        >
+          <span className="ref-kind">{refKindLabel[r.kind]}</span>
+          <span className="ref-name">{refDisplayName(r.name, refKindLabel[r.kind])}</span>
+          <span className="ref-count">{r.chars ? `${r.chars} 字` : '空'}</span>
+          {/* 操作只在悬停时顶替字数出现：平时一行只读，鼠标上去才露出"注入 / 删除" */}
+          <span className="ref-tools">
+            <button
+              className="ref-inject"
+              title="注入正文，作为上文接着写"
+              onClick={(e) => {
+                e.stopPropagation();
+                props.onInjectReference(r.id);
+              }}
+            >
+              ↳ 正文
+            </button>
+            <button
+              className="ref-del"
+              title="删除这份资料"
+              onClick={(e) => {
+                e.stopPropagation();
+                props.onDeleteReference(r.id);
+              }}
+            >
+              ✕
+            </button>
           </span>
-          <button
-            className="ref-inject"
-            title="注入正文，作为上文接着写"
-            onClick={(e) => {
-              e.stopPropagation();
-              props.onInjectReference(r.id);
-            }}
-          >
-            ↳ 正文
-          </button>
-          <button
-            className="ref-del"
-            title="删除这份资料"
-            onClick={(e) => {
-              e.stopPropagation();
-              props.onDeleteReference(r.id);
-            }}
-          >
-            ✕
-          </button>
         </div>
       ))}
-      <div className="item" onClick={props.onImportReference} style={{ color: 'var(--accent)' }}>
+      <div className="item ref-import" onClick={props.onImportReference}>
         ＋ 导入 docx / txt
       </div>
     </aside>
