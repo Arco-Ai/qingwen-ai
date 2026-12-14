@@ -22,7 +22,8 @@ import { checkHealth } from '../core/health/check.js';
 import { buildScenePlanPrompt, planFromRaw } from '../core/plan/scenes.js';
 import { buildOutlinePrompt, clampOutlineChapters, outlineTemplate, outlineStructureLabel, type OutlineStructure } from '../core/plan/outline.js';
 import { diffSnapshot } from '../core/archive/snapshot.js';
-import { chatOnce } from './services/providers.js';
+import { chatOnce, streamChat } from './services/providers.js';
+import type { OutlineEvent } from '../shared/events.js';
 import { isThreadStatus } from '../shared/memory.js';
 import { isAccent } from '../shared/accent.js';
 import { BACKGROUND_ID } from '../shared/backgrounds.js';
@@ -1371,6 +1372,95 @@ export function startApp(opts: AppOptions): Promise<App> {
         warning: `模型调用失败：${(e as Error).message}`,
       });
     }
+  });
+
+  /**
+   * 生成大纲（流式）。
+   *
+   * 为什么要有这一条：12 章的大纲是一次两千多 token 的长输出，一次性接口卡在
+   * 120 秒总时限上，慢一点的上游就会撞「上游 120 秒没有响应，已中止」。
+   * 改成流式之后，计时器量的是「多久没新字」（60 秒空闲），上游一直在出字就能跑完；
+   * 作者也能先看到开头，而不是对着转圈等两分钟。
+   *
+   * 约定和一次性接口一致：没配模型 / 模型失败 / 模型什么都没回，都回一份空骨架，
+   * 原因是放在 warning 里，不是扔一个 500 让人猜。
+   */
+  route('POST', /^\/api\/projects\/([^/]+)\/outline\/stream$/, async (m, req, res) => {
+    const project = repo.getProject(db, m[1]);
+    if (!project) throw new HttpError(404, '作品不存在');
+    assertUnlocked(project.id, req);
+    const body = await jsonBody(req);
+    const idea = String(body.idea ?? '').trim();
+    if (!idea) throw new HttpError(400, '先写一句思路');
+    const chapters = clampOutlineChapters(body.chapters);
+    const rawStructure = String(body.structure ?? 'three-act');
+    const structure: OutlineStructure = rawStructure === 'free' || rawStructure === 'kishotenketsu' ? rawStructure : 'three-act';
+    const input = { idea, chapters, structure, title: project.title, genre: project.genre };
+
+    res.writeHead(200, {
+      'content-type': 'text/event-stream; charset=utf-8',
+      'cache-control': 'no-cache, no-transform',
+      connection: 'keep-alive',
+      'x-accel-buffering': 'no',
+    });
+    // 先把头刷出去：上游第一个字可能要等几秒，不刷的话界面连"生成中"都收不到
+    res.flushHeaders();
+
+    const ctrl = clientGone(res);
+    const alive = () => !res.writableEnded && !res.destroyed;
+    const push = (ev: OutlineEvent): void => {
+      if (alive()) res.write(`data: ${JSON.stringify(ev)}\n\n`);
+    };
+    const end = (): void => {
+      if (!alive()) return;
+      res.write('data: [DONE]\n\n');
+      res.end();
+    };
+    /** 失败/没配模型的统一退路：骨架 + 原因 */
+    const fallback = (warning: string): void => {
+      push({ t: 'fallback', text: outlineTemplate(input), warning });
+      end();
+    };
+
+    const ep = current(project.id);
+    if (!ep.apiKey) {
+      fallback('还没有配置模型，先给你一份空骨架');
+      return;
+    }
+
+    const p = buildOutlinePrompt(input);
+    let text = '';
+    try {
+      for await (const chunk of streamChat({
+        baseUrl: ep.baseUrl,
+        apiKey: ep.apiKey,
+        model: ep.model,
+        messages: [
+          { role: 'system', content: p.system },
+          { role: 'user', content: p.user },
+        ],
+        temperature: 0.6,
+        maxTokens: 2400,
+        signal: ctrl.signal,
+      })) {
+        if (chunk.delta) {
+          text += chunk.delta;
+          push({ t: 'delta', delta: chunk.delta });
+        }
+        if (chunk.usage) noteUsage('outline', ep.model, chunk.usage);
+      }
+    } catch (e) {
+      // 人已经走了（关弹窗、切书）：不必再往一个关掉的流里写骨架
+      if (ctrl.signal.aborted) return;
+      fallback(`模型调用失败：${(e as Error).message}`);
+      return;
+    }
+    if (!text.trim()) {
+      fallback('模型没有返回内容，先给你一份空骨架');
+      return;
+    }
+    push({ t: 'done', model: ep.model });
+    end();
   });
 
   /**

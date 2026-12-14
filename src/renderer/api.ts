@@ -120,7 +120,7 @@ export interface SnapshotMeta {
   blocks: number;
   createdAt: number;
 }
-import type { TurnEvent } from '../shared/events.js';
+import type { OutlineEvent, TurnEvent } from '../shared/events.js';
 import type { SettingSpec } from '../shared/settings.js';
 import type { ProviderPublic } from '../shared/providers.js';
 
@@ -709,25 +709,13 @@ export const api = {
 };
 
 /**
- * 生成：读 SSE，逐事件回调。
+ * 读一段 SSE：按空行切事件，把 data: 后面的原文交给调用方。
  *
  * 用 fetch + reader 而不是 EventSource：EventSource 只能 GET，
  * 而且一旦断线会自动重连——生成断线重连会重复写一份正文，这是不能接受的。
  */
-export async function streamGenerate(
-  turnId: string,
-  projectId: string,
-  onEvent: (e: TurnEvent) => void,
-  signal: AbortSignal,
-): Promise<void> {
-  const res = await fetch(`/api/turns/${turnId}/generate`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json', ...unlockHeaders(projectId) },
-    body: JSON.stringify({ projectId }),
-    signal,
-  });
-  if (!res.ok || !res.body) throw new Error(`生成请求失败（${res.status}）`);
-  const reader = res.body.getReader();
+async function readSSE(res: Response, onData: (data: string) => void): Promise<void> {
+  const reader = res.body!.getReader();
   const dec = new TextDecoder();
   let buf = '';
   for (;;) {
@@ -743,11 +731,58 @@ export async function streamGenerate(
       if (!line) continue;
       const data = line.slice(5).trim();
       if (data === '[DONE]') continue;
-      try {
-        onEvent(JSON.parse(data) as TurnEvent);
-      } catch {
-        /* 半包，忽略 */
-      }
+      onData(data);
     }
   }
+}
+
+/** 生成正文：读 SSE，逐事件回调 */
+export async function streamGenerate(
+  turnId: string,
+  projectId: string,
+  onEvent: (e: TurnEvent) => void,
+  signal: AbortSignal,
+): Promise<void> {
+  const res = await fetch(`/api/turns/${turnId}/generate`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', ...unlockHeaders(projectId) },
+    body: JSON.stringify({ projectId }),
+    signal,
+  });
+  if (!res.ok || !res.body) throw new Error(`生成请求失败（${res.status}）`);
+  await readSSE(res, (data) => {
+    try {
+      onEvent(JSON.parse(data) as TurnEvent);
+    } catch {
+      /* 半包，忽略 */
+    }
+  });
+}
+
+/**
+ * 生成大纲：同样读 SSE，边出边回调。
+ *
+ * 大纲是长输出，一次性接口的总时限会把慢一点的上游砍掉；流式之后
+ * 服务端按「多久没新字」计时，界面也能先看到开头。
+ */
+export async function streamOutline(
+  projectId: string,
+  input: { idea: string; chapters: number; structure: 'three-act' | 'kishotenketsu' | 'free' },
+  onEvent: (e: OutlineEvent) => void,
+  signal: AbortSignal,
+): Promise<void> {
+  const res = await fetch(`/api/projects/${projectId}/outline/stream`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', ...unlockHeaders(projectId) },
+    body: JSON.stringify(input),
+    signal,
+  });
+  if (!res.ok || !res.body) throw new Error(`生成请求失败（${res.status}）`);
+  await readSSE(res, (data) => {
+    try {
+      onEvent(JSON.parse(data) as OutlineEvent);
+    } catch {
+      /* 半包，忽略 */
+    }
+  });
 }

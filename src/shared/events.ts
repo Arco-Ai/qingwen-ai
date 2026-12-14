@@ -29,3 +29,14 @@ export type TurnEvent =
    * 所以单独成一个事件，由界面提示换 provider 或改概要。
    */
   | { t: 'refusal'; message: string; hint: string; sample: string; provider: string; model: string };
+
+/**
+ * 大纲的流式事件。
+ *
+ * 和 TurnEvent 分开：大纲只有「一段文字」，不需要分段、接缝、校验那些；
+ * 失败时回一份空骨架（fallback）和原因，和原来一次性接口的约定一致。
+ */
+export type OutlineEvent =
+  | { t: 'delta'; delta: string }
+  | { t: 'done'; model: string }
+  | { t: 'fallback'; text: string; warning: string };
