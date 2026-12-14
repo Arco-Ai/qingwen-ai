@@ -87,14 +87,16 @@ describe('模型调用不会再无限挂着', () => {
   });
 
   it('流式不会被总时长砍掉：一直在出块的长活能跑完', async () => {
-    // 总共约 400ms，但每块之间只有 60ms。按总时长卡就会误杀，按空闲算才对
+    // 总共约 600ms，但每块之间只有 60ms。按总时长卡就会误杀，按空闲算才对。
+    // 空闲阈值给到 500ms：计时器从发起连接前就开始走，满载时"连上 + 第一块"偶尔会超过 200ms，
+    // 那时失败的是机器不是代码（这条在整套测试里偶发红过两次）。
     const server = createServer((_req, res) => {
       res.writeHead(200, { 'content-type': 'text/event-stream' });
       let n = 0;
       const tick = setInterval(() => {
         res.write(`data: {"choices":[{"delta":{"content":"字${n}"}}]}\n\n`);
         n += 1;
-        if (n >= 5) {
+        if (n >= 10) {
           clearInterval(tick);
           res.write('data: [DONE]\n\n');
           res.end();
@@ -109,11 +111,11 @@ describe('模型调用不会再无限挂着', () => {
         apiKey: 'k',
         model: 'm',
         messages: [{ role: 'user', content: 'ping' }],
-        idleTimeoutMs: 200,
+        idleTimeoutMs: 500,
       })) {
         text += c.delta ?? '';
       }
-      expect(text).toBe('字0字1字2字3字4');
+      expect(text).toBe('字0字1字2字3字4字5字6字7字8字9');
     } finally {
       server.close();
     }
